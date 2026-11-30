@@ -68,10 +68,12 @@ in Cursor, Claude Code in VS Code) and offers a one-click **Register** that runs
 
 ## Also in the terminal
 
-The CLI serves the same view in your browser, for any editor or none:
+The CLI works without an editor:
 
 ```bash
-promptconduit loop
+promptconduit cost            # what this session has cost
+promptconduit cost history    # daily totals
+promptconduit graph           # a live session graph in your browser
 ```
 
 ## Requirements
