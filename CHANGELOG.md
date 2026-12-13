@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.26.2
+
+- **New listing description.** PromptConduit is your coding agent's memory: it records every Claude Code and Cursor session on your machine, turns the work you repeat into skills, and shows what each session costs. This extension is its cost view. No code changes.
+
 ## 0.26.1
 
 - **Now on the VS Code Marketplace.** Install it from the Extensions view in VS Code (search "PromptConduit") or with `code --install-extension promptconduit.promptconduit`.
