@@ -1,5 +1,9 @@
 # PromptConduit
 
+PromptConduit is your coding agent's memory: it records every Claude Code and Cursor
+session on your machine, turns the work you repeat into skills, and shows what each
+session costs. This extension is the cost view, right in your editor.
+
 **See where every AI prompt's money goes.** Most of what an AI coding agent
 costs isn't the work you asked for. It's the model re-reading the whole
 conversation on every round-trip. The Loop shows that for each prompt, round-trip
