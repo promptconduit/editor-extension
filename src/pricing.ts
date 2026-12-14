@@ -37,7 +37,7 @@ export interface ModelPrice {
 // the base rates. Likewise a fast-mode or long-context actual session is
 // compared against alternatives at their base rates.
 /** Date stamped on the embedded snapshot. A published card older than this is ignored. */
-export const BUNDLED_CARD_UPDATED = "2026-11-05";
+export const BUNDLED_CARD_UPDATED = "2026-12-14";
 
 let rateCardOverlay: Record<string, ModelPrice> | undefined;
 
@@ -398,9 +398,9 @@ export const PRICING: Record<string, ModelPrice> = {
     cacheRead: 0.0000002,
   },
   "gemini-4-argon": {
-    input: 0.000002,
-    output: 0.00001,
-    cacheRead: 0.0000001,
+    input: 0.000004,
+    output: 0.00002,
+    cacheRead: 0.0000002,
   },
   "glm-5.3": {
     input: 0.0000014,
@@ -522,6 +522,113 @@ export const PRICING: Record<string, ModelPrice> = {
     input: 0.00000125,
     output: 0.00001,
     cacheRead: 0.000000125,
+  },
+  // Added with the CLI's 2026-12-14 rate card (cli#277): older and newer
+  // GPT/Gemini ids, Gemini 4 Carbon/Neon/Hydrogen, Claude Fable 5.2 and
+  // Mythos 5.2 (cache reads 0.025x) and their @fast rows.
+  "gemini-2.5-flash-lite": {
+    input: 0.0000001,
+    output: 0.0000004,
+    cacheRead: 0.00000001,
+  },
+  "gemini-3.1-flash-lite": {
+    input: 0.00000025,
+    output: 0.0000015,
+    cacheRead: 0.000000025,
+  },
+  "gpt-4.1": {
+    input: 0.000002,
+    output: 0.000008,
+    cacheRead: 0.0000005,
+  },
+  "gpt-4.1-mini": {
+    input: 0.0000004,
+    output: 0.0000016,
+    cacheRead: 0.0000001,
+  },
+  "gpt-5.1": {
+    input: 0.00000125,
+    output: 0.00001,
+    cacheRead: 0.000000125,
+  },
+  "gpt-6-astra": {
+    input: 0.00001,
+    output: 0.00005,
+    cacheRead: 0.000001,
+    cacheWrite5m: 0.0000125,
+  },
+  "gpt-6.1-sol": {
+    input: 0.000002,
+    output: 0.00001,
+    cacheRead: 0.0000001,
+    cacheWrite5m: 0.0000025,
+  },
+  "gpt-6.1-terra": {
+    input: 0.000001,
+    output: 0.000005,
+    cacheRead: 0.00000005,
+    cacheWrite5m: 0.00000125,
+  },
+  "gpt-6.2-sol": {
+    input: 0.000002,
+    output: 0.00001,
+    cacheRead: 0.0000001,
+    cacheWrite5m: 0.0000025,
+  },
+  "gpt-6.2-astra": {
+    input: 0.000008,
+    output: 0.00004,
+    cacheRead: 0.0000004,
+    cacheWrite5m: 0.00001,
+  },
+  "gpt-6.3-astra": {
+    input: 0.000008,
+    output: 0.00004,
+    cacheRead: 0.0000004,
+    cacheWrite5m: 0.00001,
+  },
+  "gemini-4-carbon": {
+    input: 0.000004,
+    output: 0.00002,
+    cacheRead: 0.0000002,
+  },
+  "gemini-4-neon": {
+    input: 0.000003,
+    output: 0.000015,
+    cacheRead: 0.00000015,
+  },
+  "gemini-4-hydrogen": {
+    input: 0.0000015,
+    output: 0.0000075,
+    cacheRead: 0.000000075,
+  },
+  "claude-fable-5-2": {
+    input: 0.000008,
+    output: 0.00004,
+    cacheRead: 0.0000002,
+    cacheWrite5m: 0.00001,
+    cacheWrite1h: 0.000016,
+  },
+  "claude-mythos-5-2": {
+    input: 0.000008,
+    output: 0.00004,
+    cacheRead: 0.0000002,
+    cacheWrite5m: 0.00001,
+    cacheWrite1h: 0.000016,
+  },
+  "claude-fable-5-2@fast": {
+    input: 0.000016,
+    output: 0.00008,
+    cacheRead: 0.0000004,
+    cacheWrite5m: 0.00002,
+    cacheWrite1h: 0.000032,
+  },
+  "claude-mythos-5-2@fast": {
+    input: 0.000016,
+    output: 0.00008,
+    cacheRead: 0.0000004,
+    cacheWrite5m: 0.00002,
+    cacheWrite1h: 0.000032,
   },
 };
 
