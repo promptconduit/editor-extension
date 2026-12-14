@@ -1,5 +1,6 @@
 // Memory browser: view, search, add, supersede and delete the CLI's local
-// memory (~/.promptconduit/memory) from the command palette. Everything goes
+// memory (~/.promptconduit/memory) from the command palette, and approve or
+// reject the entries `promptconduit memory propose` drafted from sessions. Everything goes
 // through `promptconduit memory ... --json`, so the editor and the CLI/MCP
 // tools always agree, and the deny list, tombstones and supersede history are
 // enforced in one place. Quick picks, not a panel: The Loop stays the only view.
@@ -21,6 +22,48 @@ export interface MemoryEntry {
   private: boolean;
   deleted?: boolean;
   body: string;
+}
+
+/** One drafted entry as `promptconduit memory proposals --json` prints it. */
+export interface MemoryProposal {
+  id: string;
+  status: string;
+  scope: string;
+  kind: string;
+  date: string;
+  body: string;
+  source?: string;
+  why?: string;
+  confidence?: number;
+  possible_supersedes?: string[];
+}
+
+/** Reads a proposal list under key from CLI JSON; tolerates junk (or an older CLI) by returning []. */
+export function parseProposals(stdout: string, key: "proposals" | "proposed" = "proposals"): MemoryProposal[] {
+  try {
+    const data = JSON.parse(stdout) as Record<string, unknown>;
+    const list = data[key];
+    if (!Array.isArray(list)) {
+      return [];
+    }
+    return list.filter(
+      (p): p is MemoryProposal =>
+        typeof p === "object" && p !== null && typeof (p as MemoryProposal).id === "string" && typeof (p as MemoryProposal).body === "string",
+    );
+  } catch {
+    return [];
+  }
+}
+
+/** Quick-pick fields for a proposal. */
+export function proposalItem(p: MemoryProposal): { label: string; description: string; detail: string } {
+  const n = p.possible_supersedes?.length ?? 0;
+  const replaces = n ? `replaces ${n} ${n === 1 ? "entry" : "entries"}?` : "";
+  return {
+    label: `${KIND_ICON[p.kind] ?? "$(note)"} ${oneLine(p.body, 120)}`,
+    description: [p.scope, p.date, replaces].filter(Boolean).join(" · "),
+    detail: oneLine(p.why ? `${p.body} (${p.why})` : p.body, 400),
+  };
 }
 
 export const MEMORY_KINDS = ["decision", "fact", "lesson"] as const;
@@ -129,9 +172,9 @@ export function entryMarkdown(e: MemoryEntry, history: MemoryEntry[]): string {
   return lines.join("\n") + "\n";
 }
 
-function run(bin: string, args: string[]): Promise<string> {
+function run(bin: string, args: string[], opts: { timeout?: number; cwd?: string } = {}): Promise<string> {
   return new Promise((resolve, reject) => {
-    execFile(bin, args, { timeout: 15000, maxBuffer: 16 * 1024 * 1024 }, (err, stdout, stderr) => {
+    execFile(bin, args, { timeout: opts.timeout ?? 15000, cwd: opts.cwd, maxBuffer: 16 * 1024 * 1024 }, (err, stdout, stderr) => {
       if (err) {
         const msg = (stderr || "").trim().split("\n").pop() || err.message;
         reject(new Error(msg.replace(/^Error:\s*/, "")));
@@ -142,7 +185,7 @@ function run(bin: string, args: string[]): Promise<string> {
   });
 }
 
-type EntryPick = vscode.QuickPickItem & { entry?: MemoryEntry; action?: "add" | "toggle" };
+type EntryPick = vscode.QuickPickItem & { entry?: MemoryEntry; action?: "add" | "toggle" | "proposals" | "propose" };
 
 /** The project scope to suggest for a new entry: the workspace folder name. */
 function suggestedScope(): string {
@@ -163,10 +206,23 @@ export async function browseMemory(bin: string): Promise<void> {
       );
       return;
     }
+    // An older CLI has no proposals command: treat that as none waiting.
+    const proposals = parseProposals(await run(bin, ["memory", "proposals", "--json"]).catch(() => ""));
     const shown = entries.filter((e) => !e.deleted && (showReplaced || !e.superseded_by));
     const replaced = entries.filter((e) => !e.deleted && e.superseded_by).length;
     const items: EntryPick[] = [
+      ...(proposals.length > 0
+        ? [
+            {
+              label: `$(inbox) ${proposals.length} proposed ${proposals.length === 1 ? "entry" : "entries"} waiting for approval`,
+              description: "drafted from your sessions",
+              action: "proposals" as const,
+              alwaysShow: true,
+            },
+          ]
+        : []),
       { label: "$(add) Remember something…", action: "add", alwaysShow: true },
+      { label: "$(sparkle) Draft entries from recent sessions…", description: "uses your own AI; you approve each one", action: "propose", alwaysShow: true },
       ...(replaced > 0
         ? [{ label: showReplaced ? "$(eye-closed) Hide replaced entries" : `$(history) Show ${replaced} replaced entries`, action: "toggle" as const, alwaysShow: true }]
         : []),
@@ -188,6 +244,14 @@ export async function browseMemory(bin: string): Promise<void> {
     }
     if (pick.action === "add") {
       await addEntry(bin);
+      continue;
+    }
+    if (pick.action === "propose") {
+      await proposeEntries(bin);
+      continue;
+    }
+    if (pick.action === "proposals") {
+      await reviewProposals(bin, proposals);
       continue;
     }
     if (pick.entry) {
@@ -250,6 +314,78 @@ async function entryActions(bin: string, e: MemoryEntry, all: MemoryEntry[]): Pr
     }
   }
   return true;
+}
+
+/** Runs `memory propose` for this workspace's project, with a progress note. */
+async function proposeEntries(bin: string): Promise<void> {
+  const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  const args = ["memory", "propose", "--json", ...(cwd ? [] : ["--repo", ""])];
+  try {
+    const out = await vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Notification, title: "PromptConduit: drafting memories from recent sessions…" },
+      () => run(bin, args, { timeout: 300000, cwd }),
+    );
+    const n = parseProposals(out, "proposed").length;
+    void vscode.window.showInformationMessage(
+      n > 0
+        ? `Drafted ${n} memory ${n === 1 ? "entry" : "entries"}. Nothing is saved until you approve.`
+        : "No new memories to propose from recent sessions.",
+    );
+  } catch (e) {
+    void vscode.window.showErrorMessage(`PromptConduit memory: ${(e as Error).message}`);
+  }
+}
+
+/** Lists pending proposals; each can be approved (optionally edited) or rejected. */
+async function reviewProposals(bin: string, initial: MemoryProposal[]): Promise<void> {
+  let proposals = initial;
+  while (proposals.length > 0) {
+    const pick = await vscode.window.showQuickPick(
+      proposals.map((p) => ({ ...proposalItem(p), proposal: p })),
+      {
+        title: `Proposed memory (${proposals.length} waiting)`,
+        placeHolder: "Nothing here is remembered yet. Pick one to approve or reject it",
+        matchOnDescription: true,
+        matchOnDetail: true,
+      },
+    );
+    if (!pick) {
+      return;
+    }
+    const p = pick.proposal;
+    const replaces = p.possible_supersedes?.length ?? 0;
+    const actions: (vscode.QuickPickItem & { id: string })[] = [
+      { id: "approve", label: "$(check) Approve", description: replaces ? "replaces the entry it restates" : "save it to memory" },
+      ...(replaces ? [{ id: "approve-new", label: "$(add) Approve as a separate entry", description: "keep the existing one too" }] : []),
+      { id: "edit", label: "$(edit) Edit, then approve…" },
+      { id: "reject", label: "$(close) Reject", description: "the same idea isn't proposed again" },
+      { id: "back", label: "$(arrow-left) Back" },
+    ];
+    const act = await vscode.window.showQuickPick(actions, {
+      title: oneLine(p.body, 80),
+      placeHolder: [p.kind, p.scope, p.source].filter(Boolean).join(" · "),
+    });
+    if (!act || act.id === "back") {
+      continue;
+    }
+    if (act.id === "reject") {
+      await report(run(bin, ["memory", "reject", p.id, "--json"]), "Rejected.");
+    } else if (act.id === "edit") {
+      const text = await vscode.window.showInputBox({
+        title: "Edit, then approve",
+        value: p.body.trim(),
+        ignoreFocusOut: true,
+        validateInput: (v) => (v.trim() ? undefined : "Enter the text"),
+      });
+      if (!text) {
+        continue;
+      }
+      await report(run(bin, ["memory", "approve", p.id, "--json", "--text", text.trim()]), "Remembered.");
+    } else {
+      await report(run(bin, ["memory", "approve", p.id, "--json", ...(act.id === "approve-new" ? ["--new"] : [])]), "Remembered.");
+    }
+    proposals = parseProposals(await run(bin, ["memory", "proposals", "--json"]).catch(() => ""));
+  }
 }
 
 async function addEntry(bin: string): Promise<void> {

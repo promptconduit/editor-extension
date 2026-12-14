@@ -45,6 +45,7 @@ Every user-facing capability of the PromptConduit editor extension (VS Code / Cu
 ## Memory
 
 - **`promptconduit.memory.browse`** (Browse Memory) — command-palette browser for the CLI's local memory: search entries as you type (text, scope, date), open one with its supersede history, replace it with a new version, copy its id, delete it, or add a new decision, lesson or fact for this project or portfolio-wide; replaced entries hidden until toggled on. Runs `promptconduit memory … --json` locally (needs a CLI with memory, v0.45.0+).
+- **Memory proposals in Browse Memory** — shows entries drafted from sessions by `promptconduit memory propose` that wait for approval; approve, edit then approve, approve as a separate entry (instead of superseding the entry it restates), or reject; "Draft entries from recent sessions…" runs `memory propose` for the workspace's project with a progress note (CLI v0.47.0+; hidden on older CLIs).
 
 ## Editor
 
