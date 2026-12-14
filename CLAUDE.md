@@ -1,6 +1,6 @@
 # PromptConduit Editor Extension
 
-VS Code / Cursor extension that shows AI coding cost and activity live (status bar, docked "PromptConduit" panel, The Loop view). It is local-only: it reads the event log written by the open-source `promptconduit` CLI and never talks to a server. Public MIT repo: https://github.com/promptconduit/editor-extension
+VS Code / Cursor extension that shows AI coding cost and activity live (status bar, docked "PromptConduit" panel, The Loop view). It is local-only: it reads the event log written by the open-source `promptconduit` CLI and never talks to a server, with one exception: the user-initiated Send Feedback command (`src/feedback.ts`) POSTs the typed note to `/v1/feedback`. Public MIT repo: https://github.com/promptconduit/editor-extension
 
 ## Commands
 
@@ -36,7 +36,8 @@ No dev-server port: this is an editor extension, not a web app.
 
 - Branch + PR only (`feat/`, `fix/`, `chore/`); never commit to `main`. PRs are squash-merged.
 - `npm run compile` and `npx vsce package` must succeed; never commit the generated `.vsix`.
-- Keep the extension local-only: talk to the CLI/event log, never to a remote server.
+- Keep the extension local-only: talk to the CLI/event log, never to a remote server. The only network call is Send Feedback, which the user types and sends; never add telemetry or attach session data to it.
+- Not on the VS Code Marketplace yet (publish pending review). Don't call it live there in README, CHANGELOG or listing copy until the listing URL resolves.
 - Public repo: no API keys or credentials, no private-service internals, no unreleased plans in code, commits or PR text.
 - Host-code changes need a window reload; webview changes can use the Refresh Panel button.
 - The event envelope (`src/envelope.ts`) and update marker (`src/updatePrompt.ts`) mirror CLI structures: keep field names in sync, additive changes only.

@@ -1,12 +1,17 @@
 # Changelog
 
+## 0.26.3
+
+- **Correction: not on the VS Code Marketplace yet.** 0.26.1 said the extension was live there; the first publish is still waiting on Marketplace review. In VS Code, install the `.vsix` from [Open VSX](https://open-vsx.org/extension/promptconduit/promptconduit) for now. Cursor installs from Open VSX as before.
+- **Clearer privacy note.** The README and description now say plainly that Send Feedback is the one thing that leaves your machine, and only when you send a note. No code changes.
+
 ## 0.26.2
 
 - **New listing description.** PromptConduit is your coding agent's memory: it records every Claude Code and Cursor session on your machine, turns the work you repeat into skills, and shows what each session costs. This extension is its cost view. No code changes.
 
 ## 0.26.1
 
-- **Now on the VS Code Marketplace.** Install it from the Extensions view in VS Code (search "PromptConduit") or with `code --install-extension promptconduit.promptconduit`.
+- **A VS Code Marketplace package.** A separate build for the VS Code Marketplace, without the Cursor-only modules. (It was announced here as live, but the listing is still waiting on Marketplace review; see 0.26.3.)
 - **VS Code setup links to the install guide.** In VS Code, "Install the CLI" opens [promptconduit.dev/docs/installation](https://promptconduit.dev/docs/installation) instead of running the installer in a terminal. Cursor (Open VSX) keeps the one-click install.
 
 ## 0.26.0

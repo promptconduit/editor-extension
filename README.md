@@ -12,6 +12,9 @@ how you've done the same kind of task before.
 
 Everything is computed on your machine from your local event log
 (`~/.promptconduit/events.jsonl`). None of your code or prompts leave your device.
+The one exception is **PromptConduit: Send Feedback**: when you type a note and
+send it, the note goes to `api.promptconduit.dev` with your editor, version and
+OS, and nothing else.
 Works with **Claude Code** and **Cursor**.
 
 ## Install
@@ -20,9 +23,11 @@ Works with **Claude Code** and **Cursor**.
 **"PromptConduit"**, and click **Install**. Cursor installs from
 [Open VSX](https://open-vsx.org/extension/promptconduit/promptconduit).
 
-**VS Code**: install from the
-[VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=promptconduit.promptconduit),
-or run `code --install-extension promptconduit.promptconduit`.
+**VS Code**: the extension is not on the VS Code Marketplace yet (the listing is
+waiting on Marketplace review). Until it is, download the `.vsix` from
+[Open VSX](https://open-vsx.org/extension/promptconduit/promptconduit) and install it
+with **Extensions: Install from VSIX...** or
+`code --install-extension promptconduit.promptconduit-<version>.vsix`.
 
 The extension reads what the `promptconduit` CLI captures, so install that too.
 See [Requirements](#requirements).
@@ -110,7 +115,8 @@ folder where you run Claude Code or a Cursor agent, and watch the status bar upd
 
 ## Publishing
 
-Targets: **Open VSX** (for Cursor) and the **VS Code Marketplace**.
+Targets: **Open VSX** (for Cursor) and the **VS Code Marketplace** (not listed yet:
+the first publish is waiting on Marketplace review).
 
 Release: bump `version` in `package.json`, commit, then tag. The `Publish`
 workflow publishes to Open VSX and the VS Code Marketplace (via trusted

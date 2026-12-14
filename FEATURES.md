@@ -48,7 +48,7 @@ Every user-facing capability of the PromptConduit editor extension (VS Code / Cu
 - **Ask your agent card** — The Loop shows whether PromptConduit's MCP server is registered with this editor's agent (Cursor in Cursor, Claude Code in VS Code), with example questions and Copy buttons; one line in the status bar tooltip.
 - **`promptconduit.agent.registerMcp`** (Register MCP Server for Your Agent) — runs `promptconduit mcp install <agent>` (needs a recent CLI).
 - **`promptconduit.agent.dismissHint`** — hide the Ask your agent card.
-- **`promptconduit.feedback.send`** (Send Feedback) — type a categorized note (idea, bug, praise, other) and send it; only the note plus editor and version, no session data, no account needed.
+- **`promptconduit.feedback.send`** (Send Feedback) — type a categorized note (idea, bug, praise, other) and send it to `api.promptconduit.dev`; only the note plus editor, version and OS, no session data, no account needed. The extension's only network call.
 
 ## Setup & settings
 

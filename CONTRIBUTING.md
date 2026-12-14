@@ -2,7 +2,7 @@
 
 Thanks for your interest in contributing. This document covers how to get set up, what kinds of contributions are most valuable, and how to get your PR merged.
 
-This is the VS Code / Cursor extension that shows your AI coding session cost live in the status bar. It is written in TypeScript and renders cost records streamed by the local `promptconduit` CLI — it never talks to a server.
+This is the VS Code / Cursor extension that shows your AI coding session cost live in the status bar. It is written in TypeScript and renders cost records streamed by the local `promptconduit` CLI. It never talks to a server, except when the user sends a note with Send Feedback.
 
 ## Development Setup
 
@@ -41,7 +41,7 @@ This repo is public. Please ensure your contributions:
 
 - Do **not** reference platform internals, Cloudflare resource IDs, or private API endpoints
 - Do **not** include API keys, tokens, or credentials of any kind
-- Keep the extension local-only — it should talk only to the `promptconduit` CLI, never to a remote server
+- Keep the extension local-only — it should talk only to the `promptconduit` CLI, never to a remote server (the user-initiated Send Feedback POST is the one exception; don't add others)
 - Keep commit messages and PR descriptions free of proprietary business logic
 
 When in doubt, open an issue and ask before implementing.
