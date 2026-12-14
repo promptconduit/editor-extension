@@ -30,6 +30,7 @@ No dev-server port: this is an editor extension, not a web app.
 - PRs run `ci.yml` (compile, unit tests, vsce package) and `e2e-cursor.yml` (real Cursor under xvfb).
 - Publishing to Open VSX / VS Code Marketplace is done by `publish.yml` on a release tag. Manual; do not publish from an agent.
 - The `promptconduit` CLI embeds a built `.vsix` of this extension, so bump the `package.json` version for any user-visible change.
+- A PR that adds or removes a user-facing capability updates FEATURES.md (agent contract "Competitors: close gaps fast").
 
 ## Rules
 
