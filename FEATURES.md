@@ -7,6 +7,7 @@ Every user-facing capability of the PromptConduit editor extension (VS Code / Cu
 - **Status bar cost item** — live `⚡ <last request> · <session>` cost, bottom right; click opens The Loop.
 - **Status bar tooltip** — session total with source (exact / ~estimate / reconciled), per-model cost, token counts (in, out, cache read, cache write), cache-hit rate, tier and tool-call count.
 - **Branch and PR spend** — tooltip sums cost across sessions on the current git branch and the current PR number (PR only when the CLI captured one).
+- **Plan-limit forecast** — tooltip shows the current 5-hour block and the week from `promptconduit cost blocks`: percent of the saved plan's estimated limit, burn per hour and when it runs out at that rate; with no plan, usage and how to set one. Limits are estimates and user-configurable (`promptconduit cost plan`).
 - **Unpriced models** — models missing from the rate table show "unpriced" with exact tokens instead of a fake $0.
 - **Local pricing** — bundled per-model rate table (Claude, Cursor fast modes, GPT, Gemini, Grok and other Cursor models), overlaid by the newer rate card the CLI downloads, when present.
 - **100% local** — reads `~/.promptconduit/events.jsonl` written by the CLI; no cost data leaves the machine.
