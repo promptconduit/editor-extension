@@ -42,6 +42,10 @@ Every user-facing capability of the PromptConduit editor extension (VS Code / Cu
 - **`promptconduit.restore.sinceHours`** — how far back to look for interrupted sessions (default 12 hours).
 - **Closed-terminal memory** — a Claude terminal you close on purpose is not reopened on the next reload.
 
+## Memory
+
+- **`promptconduit.memory.browse`** (Browse Memory) — command-palette browser for the CLI's local memory: search entries as you type (text, scope, date), open one with its supersede history, replace it with a new version, copy its id, delete it, or add a new decision, lesson or fact for this project or portfolio-wide; replaced entries hidden until toggled on. Runs `promptconduit memory … --json` locally (needs a CLI with memory, v0.45.0+).
+
 ## Editor
 
 - **Update reload prompt** — when the CLI updates the extension on disk, a toast offers one-click Reload Window (reload, not restart, so terminal sessions survive); once per version.

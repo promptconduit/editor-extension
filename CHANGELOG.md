@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.0
+
+- **Browse Memory.** Run "PromptConduit: Browse Memory" from the command palette to see what your agents remember: decisions, lessons and facts saved with `promptconduit memory` or the `memory_write` tool. Type to search. Pick an entry to read it with its history, replace it with a new version (the old one stays in history), copy its id or delete it. "Remember something…" adds a new entry for this project or for every project. Replaced entries are hidden until you ask for them. Everything runs through the CLI on your machine, so the deny list and history rules are the same as in the terminal.
+
 ## 0.26.3
 
 - **Correction: not on the VS Code Marketplace yet.** 0.26.1 said the extension was live there; the first publish is still waiting on Marketplace review. In VS Code, install the `.vsix` from [Open VSX](https://open-vsx.org/extension/promptconduit/promptconduit) for now. Cursor installs from Open VSX as before.

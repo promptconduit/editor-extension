@@ -2,6 +2,7 @@ import * as fs from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
 import { sendFeedback } from "./feedback";
+import { browseMemory } from "./memoryBrowser";
 import { LoopPanel } from "./loopPanel/panel";
 import { buildLoopPanelState, type LoopSelection } from "./loopPanel/viewModel";
 import { CostStatusBar } from "./statusBar";
@@ -147,6 +148,12 @@ function activateInner(context: vscode.ExtensionContext): void {
       const term = vscode.window.createTerminal({ name: "PromptConduit invite" });
       term.show();
       term.sendText(`${shellQuote(bin)} team invite ${shellQuote(email.trim())}`);
+    }),
+    vscode.commands.registerCommand("promptconduit.memory.browse", () => {
+      const bin = setup.requireCli("then browse memory again");
+      if (bin) {
+        void browseMemory(bin);
+      }
     }),
     vscode.commands.registerCommand("promptconduit.feedback.send", () => {
       void sendFeedback(context.extension.packageJSON.version as string);
