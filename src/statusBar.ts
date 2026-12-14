@@ -84,6 +84,7 @@ export class CostStatusBar {
   private onChange: (() => void) | undefined;
   private syncLine: string | undefined;
   private agentLine: string | undefined;
+  private planLines: string[] | undefined;
   private setupStep: SetupStep = "ready";
 
   constructor() {
@@ -114,6 +115,16 @@ export class CostStatusBar {
       return;
     }
     this.syncLine = line;
+    this.scheduleRender();
+  }
+
+  /** Tooltip lines for the 5-hour/weekly plan forecast (see planForecast.ts). */
+  setPlanLines(lines: string[] | undefined): void {
+    const key = lines?.join("\n");
+    if (key === this.planLines?.join("\n")) {
+      return;
+    }
+    this.planLines = lines;
     this.scheduleRender();
   }
 
@@ -317,6 +328,9 @@ export class CostStatusBar {
     }
     if (lastEvent) {
       tip.appendMarkdown(`\nLast request: ${lastRequestLabel(lastEvent)} (${lastEvent.model})\n`);
+    }
+    if (this.planLines?.length) {
+      tip.appendMarkdown(`\n**Plan limits** _(estimates)_\n\n${this.planLines.map((l) => `- ${l}`).join("\n")}\n`);
     }
     if (this.syncLine) {
       tip.appendMarkdown(`\n${this.syncLine}\n`);

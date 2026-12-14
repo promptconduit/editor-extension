@@ -17,6 +17,7 @@ import { readPublishedRateCard } from "./rateCard";
 import { applyRateCard } from "./pricing";
 import { readCloudSyncEnabled } from "./cloudAccount";
 import { AgentHintController, agentTooltipLine } from "./agentHint";
+import { PlanForecastController, planForecastLines } from "./planForecast";
 import { SetupController } from "./setupController";
 
 let statusBar: CostStatusBar | undefined;
@@ -56,6 +57,7 @@ function activateInner(context: vscode.ExtensionContext): void {
     statusBar?.setSetupStep(setup.current());
     LoopPanel.refresh();
     void agentHints.refresh(); // `mcp status` works now that the CLI exists
+    void planForecast.refresh();
   });
 
   const syncOffers = new SyncOfferController(context);
@@ -69,6 +71,10 @@ function activateInner(context: vscode.ExtensionContext): void {
     statusBar?.setAgentLine(agentTooltipLine(agentHints.current()));
     LoopPanel.refresh();
   });
+
+  const planForecast = new PlanForecastController(resolveCli);
+  context.subscriptions.push({ dispose: () => planForecast.dispose() });
+  planForecast.setOnChange(() => statusBar?.setPlanLines(planForecastLines(planForecast.current(), new Date())));
 
   const panelState = (sel: LoopSelection) => {
     // The published rate card (when newer than the bundled table) prices the
@@ -168,6 +174,7 @@ function activateInner(context: vscode.ExtensionContext): void {
   );
 
   agentHints.start();
+  planForecast.start();
   setup.start();
 
   const updates = new UpdatePromptController(

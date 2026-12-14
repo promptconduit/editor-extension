@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.30.0
+
+- **Plan-limit forecast in the tooltip.** On a Claude Pro or Max subscription, the limit that bites is the 5-hour window and the weekly cap, not dollars. The status bar tooltip now shows the current 5-hour block and the week: percent of your plan's estimated limit, burn rate per hour, and when it runs out at that rate (for example "5-hour block: 62% of ~$35.00 · $9.15/h · runs out ~16:40"). Save your plan once with `promptconduit cost plan max5` (or pro, max20, custom). The limits are estimates in API-equivalent USD, because vendors don't publish exact caps, and you can set your own. Needs CLI v0.52.0 or later; with an older CLI the line simply doesn't show.
+
 ## 0.29.0
 
 - **Team memory in Browse Memory.** Entries your team approved show with a team icon and "team" next to the date. "Share with my team…" proposes one of your own entries to your PromptConduit team; an owner or admin approves it, and then every member's agents get it. Replacing a team entry proposes the new version to the team, and deleting one deletes it for everyone (owners and admins). Private entries are never offered for sharing. Needs CLI v0.50.0 or later.
