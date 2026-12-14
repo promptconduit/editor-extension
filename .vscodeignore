@@ -40,3 +40,7 @@ resources/screenshots/agent-coaching-*
 resources/screenshots/orchestration-theater-*
 resources/screenshots/stream-*
 resources/screenshots/*-panel.png
+
+# Marketplace-only README and changelog (publish.yml passes them explicitly)
+README.marketplace.md
+CHANGELOG.marketplace.md
