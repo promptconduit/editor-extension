@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.28.0
+
+- **Memories proposed from your sessions.** Browse Memory now lists the entries `promptconduit memory propose` drafted from your recent Claude Code sessions ("N proposed entries waiting for approval"). Pick one to approve it, edit it and then approve it, approve it as a separate entry when it restates one you already have, or reject it so the same idea isn't proposed again. Nothing is remembered until you approve it. "Draft entries from recent sessions…" runs the drafting for this project with your own AI (your Claude Code subscription, or your Anthropic or OpenAI key), on your machine. Needs CLI v0.47.0 or later; with an older CLI the list simply doesn't show.
+
 ## 0.27.1
 
 - **December model rates.** The built-in rate table now matches the CLI's 2026-12-14 card. Gemini 4 Argon is priced at its post-introductory $4 in / $20 out per million tokens (it was $2 / $10). New rows: Claude Fable 5.2 and Mythos 5.2 (and their fast mode), GPT-6 Astra, GPT-6.1 Sol and Terra, GPT-6.2 Sol and Astra, GPT-6.3 Astra, Gemini 4 Carbon, Neon and Hydrogen, plus GPT-4.1, GPT-4.1 mini, GPT-5.1 and the Gemini 2.5 and 3.1 Flash-Lite models. Sessions on these models now show a cost instead of none.
