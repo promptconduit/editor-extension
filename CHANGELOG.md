@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.29.0
+
+- **Team memory in Browse Memory.** Entries your team approved show with a team icon and "team" next to the date. "Share with my team…" proposes one of your own entries to your PromptConduit team; an owner or admin approves it, and then every member's agents get it. Replacing a team entry proposes the new version to the team, and deleting one deletes it for everyone (owners and admins). Private entries are never offered for sharing. Needs CLI v0.50.0 or later.
+
 ## 0.28.0
 
 - **Memories proposed from your sessions.** Browse Memory now lists the entries `promptconduit memory propose` drafted from your recent Claude Code sessions ("N proposed entries waiting for approval"). Pick one to approve it, edit it and then approve it, approve it as a separate entry when it restates one you already have, or reject it so the same idea isn't proposed again. Nothing is remembered until you approve it. "Draft entries from recent sessions…" runs the drafting for this project with your own AI (your Claude Code subscription, or your Anthropic or OpenAI key), on your machine. Needs CLI v0.47.0 or later; with an older CLI the list simply doesn't show.

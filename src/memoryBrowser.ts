@@ -21,6 +21,8 @@ export interface MemoryEntry {
   superseded_by?: string;
   private: boolean;
   deleted?: boolean;
+  /** The team's id for an entry approved for the whole team; absent for your own. */
+  team?: string;
   body: string;
 }
 
@@ -94,9 +96,9 @@ export function oneLine(text: string, max: number): string {
 
 /** Quick-pick fields for an entry: the text is the label so typing filters it. */
 export function entryItem(e: MemoryEntry): { label: string; description: string; detail: string } {
-  const flags = [e.superseded_by ? "replaced" : "", e.private ? "private" : ""].filter(Boolean).join(", ");
+  const flags = [e.team ? "team" : "", e.superseded_by ? "replaced" : "", e.private ? "private" : ""].filter(Boolean).join(", ");
   return {
-    label: `${KIND_ICON[e.kind] ?? "$(note)"} ${oneLine(e.body, 120)}`,
+    label: `${e.team ? "$(organization) " : ""}${KIND_ICON[e.kind] ?? "$(note)"} ${oneLine(e.body, 120)}`,
     description: [e.scope, e.date, flags].filter(Boolean).join(" · "),
     detail: oneLine(e.body, 400),
   };
@@ -158,6 +160,9 @@ export function entryMarkdown(e: MemoryEntry, history: MemoryEntry[]): string {
   }
   if (e.private) {
     lines.push("- private: never synced or shared");
+  }
+  if (e.team) {
+    lines.push("- team: approved for your whole team; replacing or deleting it goes through the team");
   }
   if (e.superseded_by) {
     lines.push(`- replaced by \`${e.superseded_by}\``);
@@ -263,16 +268,33 @@ export async function browseMemory(bin: string): Promise<void> {
   }
 }
 
-/** Shows what can be done with one entry. Returns true to go back to the list. */
-async function entryActions(bin: string, e: MemoryEntry, all: MemoryEntry[]): Promise<boolean> {
+/** The actions offered for one entry: team entries change through the team. */
+export function entryActionItems(e: MemoryEntry): (vscode.QuickPickItem & { id: string })[] {
   const live = !e.superseded_by;
-  const actions: (vscode.QuickPickItem & { id: string })[] = [
+  const team = !!e.team;
+  return [
     { id: "open", label: "$(preview) Open", description: "full text and its history" },
-    ...(live ? [{ id: "supersede", label: "$(edit) Replace with a new version…", description: "the old one stays in history" }] : []),
+    ...(live
+      ? [
+          team
+            ? { id: "supersede", label: "$(edit) Propose a new version to the team…", description: "an owner or admin approves it" }
+            : { id: "supersede", label: "$(edit) Replace with a new version…", description: "the old one stays in history" },
+        ]
+      : []),
+    ...(live && !team && !e.private
+      ? [{ id: "promote", label: "$(organization) Share with my team…", description: "proposes a copy; an owner or admin approves it" }]
+      : []),
     { id: "copy", label: "$(copy) Copy id" },
-    { id: "delete", label: "$(trash) Delete…", description: "erases the text; a tombstone keeps the id" },
+    team
+      ? { id: "delete", label: "$(trash) Delete for the whole team…", description: "owners and admins" }
+      : { id: "delete", label: "$(trash) Delete…", description: "erases the text; a tombstone keeps the id" },
     { id: "back", label: "$(arrow-left) Back to the list" },
   ];
+}
+
+/** Shows what can be done with one entry. Returns true to go back to the list. */
+async function entryActions(bin: string, e: MemoryEntry, all: MemoryEntry[]): Promise<boolean> {
+  const actions = entryActionItems(e);
   const pick = await vscode.window.showQuickPick(actions, { title: oneLine(e.body, 80), placeHolder: `${e.kind} · ${e.scope} · ${e.date}` });
   if (!pick) {
     return false;
@@ -294,21 +316,29 @@ async function entryActions(bin: string, e: MemoryEntry, all: MemoryEntry[]): Pr
       if (!text) {
         return true;
       }
-      await report(run(bin, ["memory", "supersede", e.id, "--json", "--", text.trim()]), "Replaced the entry.");
+      await report(
+        run(bin, ["memory", "supersede", e.id, "--json", "--", text.trim()]),
+        e.team ? "Proposed the new version to your team." : "Replaced the entry.",
+      );
       return true;
     }
+    case "promote":
+      await report(run(bin, ["memory", "promote", e.id, "--json"]), "Proposed to your team. An owner or admin approves it.");
+      return true;
     case "copy":
       await vscode.env.clipboard.writeText(e.id);
       void vscode.window.showInformationMessage(`Copied ${e.id}`);
       return true;
     case "delete": {
       const ok = await vscode.window.showWarningMessage(
-        `Delete this memory entry? Its text is erased for good.\n\n${oneLine(e.body, 200)}`,
+        e.team
+          ? `Delete this entry for your whole team? Every member loses it on their next memory sync.\n\n${oneLine(e.body, 200)}`
+          : `Delete this memory entry? Its text is erased for good.\n\n${oneLine(e.body, 200)}`,
         { modal: true },
         "Delete",
       );
       if (ok === "Delete") {
-        await report(run(bin, ["memory", "delete", e.id, "--json"]), "Deleted the entry.");
+        await report(run(bin, ["memory", "delete", e.id, "--json"]), e.team ? "Deleted the entry for your team." : "Deleted the entry.");
       }
       return true;
     }
