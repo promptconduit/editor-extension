@@ -2,7 +2,7 @@
   "name": "promptconduit",
   "displayName": "PromptConduit",
   "description": "PromptConduit is your coding agent's memory: it records every Claude Code and Cursor session on your machine, turns the work you repeat into skills, and shows what each session costs. This extension is the cost view: The Loop shows each round-trip to the model, what it re-read, which tools ran and what would have been cheaper. Live cost in the status bar. Computed on your machine; your code and prompts never leave it.",
-  "version": "0.27.0",
+  "version": "0.27.1",
   "publisher": "promptconduit",
   "license": "MIT",
   "icon": "resources/icon.png",

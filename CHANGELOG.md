@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.27.1
+
+- **December model rates.** The built-in rate table now matches the CLI's 2026-12-14 card. Gemini 4 Argon is priced at its post-introductory $4 in / $20 out per million tokens (it was $2 / $10). New rows: Claude Fable 5.2 and Mythos 5.2 (and their fast mode), GPT-6 Astra, GPT-6.1 Sol and Terra, GPT-6.2 Sol and Astra, GPT-6.3 Astra, Gemini 4 Carbon, Neon and Hydrogen, plus GPT-4.1, GPT-4.1 mini, GPT-5.1 and the Gemini 2.5 and 3.1 Flash-Lite models. Sessions on these models now show a cost instead of none.
+
 ## 0.27.0
 
 - **Browse Memory.** Run "PromptConduit: Browse Memory" from the command palette to see what your agents remember: decisions, lessons and facts saved with `promptconduit memory` or the `memory_write` tool. Type to search. Pick an entry to read it with its history, replace it with a new version (the old one stays in history), copy its id or delete it. "Remember something…" adds a new entry for this project or for every project. Replaced entries are hidden until you ask for them. Everything runs through the CLI on your machine, so the deny list and history rules are the same as in the terminal.
