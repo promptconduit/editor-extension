@@ -71,10 +71,19 @@ jobs:
       # state.vscdb reader. The Marketplace's malware scan rejects both
       # ("suspicious content", v0.26.0). The extension degrades to the install
       # docs link, and agent-tab tracking only ever ran in Cursor anyway.
+      #
+      # The Marketplace also rejects metadata containing words on its spam list
+      # (support, 2026-12-14; the list isn't published). So this package gets a
+      # plain description and keywords (scripts/marketplace-manifest.mjs), its own
+      # README and a short changelog that links to the full one, and no
+      # FEATURES.md. package.json is restored right after packaging.
       - name: Package .vsix (VS Code Marketplace)
         run: |
-          { cat .vscodeignore; printf '\n.vscodeignore.marketplace\nout/installer.js\nout/cursorTabs.js\n'; } > .vscodeignore.marketplace
-          npx vsce package -o promptconduit-marketplace.vsix --ignoreFile .vscodeignore.marketplace
+          { grep -vE '^(README|CHANGELOG)\.marketplace\.md$' .vscodeignore; printf '\n.vscodeignore.marketplace\nout/installer.js\nout/cursorTabs.js\nFEATURES.md\nREADME.md\nCHANGELOG.md\n'; } > .vscodeignore.marketplace
+          node scripts/marketplace-manifest.mjs
+          npx vsce package -o promptconduit-marketplace.vsix --ignoreFile .vscodeignore.marketplace \
+            --readme-path README.marketplace.md --changelog-path CHANGELOG.marketplace.md
+          git checkout -- package.json
           files=$(unzip -Z1 promptconduit-marketplace.vsix)
           if echo "$files" | grep -E 'out/(installer|cursorTabs)\.js$'; then
             echo "::error::Cursor-only modules leaked into the Marketplace package"; exit 1
@@ -82,6 +91,7 @@ jobs:
           if unzip -p promptconduit-marketplace.vsix | grep -aE '\| *(ba)?sh\b'; then
             echo "::error::A pipe-to-shell command is in the Marketplace package"; exit 1
           fi
+          unzip -p promptconduit-marketplace.vsix extension.vsixmanifest
 
       - name: Publish to Open VSX (Cursor)
         id: ovsx
