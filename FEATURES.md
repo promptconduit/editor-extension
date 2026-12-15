@@ -71,6 +71,6 @@ Every user-facing capability of the PromptConduit editor extension (VS Code / Cu
 ## Distribution
 
 - **Open VSX** — published for Cursor and other Open VSX editors; includes the one-click installer and Cursor tab follow.
-- **VS Code Marketplace** — separate package without the curl installer and Cursor tab tracking (partial: publish pending, rejected by the Marketplace scan, support ticket open).
+- **VS Code Marketplace** — [listed](https://marketplace.visualstudio.com/items?itemName=promptconduit.promptconduit) since 0.30.0; a separate package without the curl installer and Cursor tab tracking, with plain listing text.
 - **Bundled with the CLI** — the `promptconduit` CLI embeds a `.vsix` of this extension and installs or updates it.
 - **Supported tools** — Claude Code and Cursor sessions, as captured by the CLI.

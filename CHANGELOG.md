@@ -2,6 +2,7 @@
 
 ## 0.30.0
 
+- **Now on the VS Code Marketplace.** Install from the Extensions pane in VS Code, or from the [Marketplace listing](https://marketplace.visualstudio.com/items?itemName=promptconduit.promptconduit). 0.27.0 to 0.30.0 are now out on Open VSX too. The Marketplace package uses plain listing text, because the Marketplace refuses listings containing some words.
 - **Plan-limit forecast in the tooltip.** On a Claude Pro or Max subscription, the limit that bites is the 5-hour window and the weekly cap, not dollars. The status bar tooltip now shows the current 5-hour block and the week: percent of your plan's estimated limit, burn rate per hour, and when it runs out at that rate (for example "5-hour block: 62% of ~$35.00 · $9.15/h · runs out ~16:40"). Save your plan once with `promptconduit cost plan max5` (or pro, max20, custom). The limits are estimates in API-equivalent USD, because vendors don't publish exact caps, and you can set your own. Needs CLI v0.52.0 or later; with an older CLI the line simply doesn't show.
 
 ## 0.29.0

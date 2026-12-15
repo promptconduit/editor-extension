@@ -23,11 +23,9 @@ Works with **Claude Code** and **Cursor**.
 **"PromptConduit"**, and click **Install**. Cursor installs from
 [Open VSX](https://open-vsx.org/extension/promptconduit/promptconduit).
 
-**VS Code**: the extension is not on the VS Code Marketplace yet (the listing is
-waiting on Marketplace review). Until it is, download the `.vsix` from
-[Open VSX](https://open-vsx.org/extension/promptconduit/promptconduit) and install it
-with **Extensions: Install from VSIX...** or
-`code --install-extension promptconduit.promptconduit-<version>.vsix`.
+**VS Code**: open the Extensions pane, search **"PromptConduit"**, and click
+**Install**, or install it from the
+[VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=promptconduit.promptconduit).
 
 The extension reads what the `promptconduit` CLI captures, so install that too.
 See [Requirements](#requirements).
@@ -115,8 +113,10 @@ folder where you run Claude Code or a Cursor agent, and watch the status bar upd
 
 ## Publishing
 
-Targets: **Open VSX** (for Cursor) and the **VS Code Marketplace** (not listed yet:
-the first publish is waiting on Marketplace review).
+Targets: **Open VSX** (for Cursor) and the **VS Code Marketplace**. The
+Marketplace gets its own package with plain metadata, `README.marketplace.md` and
+`CHANGELOG.marketplace.md`, because it rejects listings containing words on its
+spam list (see `scripts/marketplace-manifest.mjs`).
 
 Release: bump `version` in `package.json`, commit, then tag. The `Publish`
 workflow publishes to Open VSX and the VS Code Marketplace (via trusted

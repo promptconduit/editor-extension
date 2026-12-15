@@ -28,7 +28,7 @@ No dev-server port: this is an editor extension, not a web app.
 ## Deploy & release
 
 - PRs run `ci.yml` (compile, unit tests, vsce package) and `e2e-cursor.yml` (real Cursor under xvfb).
-- Publishing to Open VSX / VS Code Marketplace is done by `publish.yml` on a release tag. Manual; do not publish from an agent.
+- Publishing to Open VSX / VS Code Marketplace is done by `publish.yml` on a release tag. Agents tag and publish after the release PR merges green, then check both listings show the version.
 - The `promptconduit` CLI embeds a built `.vsix` of this extension, so bump the `package.json` version for any user-visible change.
 - A PR that adds or removes a user-facing capability updates FEATURES.md (agent contract "Competitors: close gaps fast").
 
@@ -37,7 +37,7 @@ No dev-server port: this is an editor extension, not a web app.
 - Branch + PR only (`feat/`, `fix/`, `chore/`); never commit to `main`. PRs are squash-merged.
 - `npm run compile` and `npx vsce package` must succeed; never commit the generated `.vsix`.
 - Keep the extension local-only: talk to the CLI/event log, never to a remote server. The only network call is Send Feedback, which the user types and sends; never add telemetry or attach session data to it.
-- Not on the VS Code Marketplace yet (publish pending review). Don't call it live there in README, CHANGELOG or listing copy until the listing URL resolves.
+- The VS Code Marketplace package has its own plain description, keywords, README and changelog (`scripts/marketplace-manifest.mjs`, `README.marketplace.md`), because the Marketplace rejects words on its spam list ("suspicious content"). Keep third-party product names and words like "token", "money", "free" and "download" out of those.
 - Public repo: no API keys or credentials, no private-service internals, no unreleased plans in code, commits or PR text.
 - Host-code changes need a window reload; webview changes can use the Refresh Panel button.
 - The event envelope (`src/envelope.ts`) and update marker (`src/updatePrompt.ts`) mirror CLI structures: keep field names in sync, additive changes only.
