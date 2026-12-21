@@ -37,7 +37,7 @@ export interface ModelPrice {
 // the base rates. Likewise a fast-mode or long-context actual session is
 // compared against alternatives at their base rates.
 /** Date stamped on the embedded snapshot. A published card older than this is ignored. */
-export const BUNDLED_CARD_UPDATED = "2026-12-14";
+export const BUNDLED_CARD_UPDATED = "2026-12-21";
 
 let rateCardOverlay: Record<string, ModelPrice> | undefined;
 
@@ -302,10 +302,10 @@ export const PRICING: Record<string, ModelPrice> = {
     cacheRead: 0.000000175,
   },
   "gpt-5.6-sol": {
-    input: 0.000004,
-    output: 0.00002,
-    cacheRead: 0.0000004,
-    cacheWrite5m: 0.000005,
+    input: 0.000005,
+    output: 0.00003,
+    cacheRead: 0.0000005,
+    cacheWrite5m: 0.00000625,
   },
   "gpt-5.6-terra": {
     input: 0.000002,
@@ -630,6 +630,50 @@ export const PRICING: Record<string, ModelPrice> = {
     cacheWrite5m: 0.00002,
     cacheWrite1h: 0.000032,
   },
+  // Added with the CLI's 2026-12-21 rate card.
+  "claude-opus-5-6": {
+    input: 0.000004,
+    output: 0.00002,
+    cacheRead: 0.0000002,
+    cacheWrite5m: 0.000005,
+    cacheWrite1h: 0.000008,
+  },
+  "claude-sonnet-5-6": {
+    input: 0.000002,
+    output: 0.00001,
+    cacheRead: 0.0000001,
+    cacheWrite5m: 0.0000025,
+    cacheWrite1h: 0.000004,
+  },
+  "claude-opus-5-6@fast": {
+    input: 0.000008,
+    output: 0.00004,
+    cacheRead: 0.0000004,
+    cacheWrite5m: 0.00001,
+    cacheWrite1h: 0.000016,
+  },
+  "claude-opus-5-6-fast": {
+    input: 0.000008,
+    output: 0.00004,
+    cacheRead: 0.0000004,
+    cacheWrite5m: 0.00001,
+    cacheWrite1h: 0.000016,
+  },
+  "gemini-helium": {
+    input: 0.0000015,
+    output: 0.0000075,
+    cacheRead: 0.000000075,
+  },
+  "muse-ember-1.1": {
+    input: 0.00000007,
+    output: 0.00000035,
+    cacheRead: 0.000000002,
+  },
+  "amazon-ergo": {
+    input: 0.0000011,
+    output: 0.0000033,
+    cacheRead: 0.000000033,
+  },
 };
 
 // Mirrors pricing.go modelAliases. Kept small on purpose — resolvePrice also
@@ -646,9 +690,13 @@ export const MODEL_ALIASES: Record<string, string> = {
   "claude-4.5-sonnet": "claude-sonnet-4-5",
   "claude-4.5-opus": "claude-opus-4-5",
   "claude-fable-5.1": "claude-fable-5-1",
+  "claude-fable-5.2": "claude-fable-5-2",
   "claude-mythos-5.1": "claude-mythos-5-1",
+  "claude-mythos-5.2": "claude-mythos-5-2",
   "claude-opus-5.5": "claude-opus-5-5",
+  "claude-opus-5.6": "claude-opus-5-6",
   "claude-sonnet-5.5": "claude-sonnet-5-5",
+  "claude-sonnet-5.6": "claude-sonnet-5-6",
   "claude-haiku-5.5": "claude-haiku-5-5",
   "gpt-5-low-fast": "gpt-5-fast",
   "gpt-5-medium-fast": "gpt-5-fast",
@@ -724,21 +772,21 @@ function lookupPrice(
 // base-rate estimate would show it up to 5x too cheap.
 export const COMPARISON_MODELS: { claudeCode: string[]; cursor: string[] } = {
   claudeCode: [
-    "claude-fable-5",
-    "claude-opus-5-5",
+    "claude-fable-5-2",
+    "claude-opus-5-6",
     "claude-opus-5",
     "claude-opus-4-8",
-    "claude-sonnet-5-5",
+    "claude-sonnet-5-6",
     "claude-sonnet-5",
     "claude-sonnet-4-6",
     "claude-haiku-4-5",
   ],
   cursor: [
-    "claude-fable-5",
-    "claude-opus-5-5",
+    "claude-fable-5-2",
+    "claude-opus-5-6",
     "claude-opus-4-8",
     "claude-opus-5",
-    "claude-sonnet-5-5",
+    "claude-sonnet-5-6",
     "claude-sonnet-4-6",
     "claude-sonnet-5",
     "claude-haiku-4-5",

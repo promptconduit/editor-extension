@@ -103,6 +103,25 @@ describe("resolvePrice exact lookups", () => {
     expect(haiku.longContext!.input).toBe(0.0000005);
   });
 
+  it("prices the models on the 2026-12-21 card", () => {
+    for (const [model, input, output] of [
+      ["claude-opus-5-6", 0.000004, 0.00002],
+      ["claude-opus-5-6-fast", 0.000008, 0.00004],
+      ["claude-sonnet-5-6", 0.000002, 0.00001],
+      ["gemini-helium", 0.0000015, 0.0000075],
+      ["muse-ember-1.1", 0.00000007, 0.00000035],
+      ["amazon-ergo", 0.0000011, 0.0000033],
+      ["gpt-5.6-sol", 0.000005, 0.00003],
+    ] as const) {
+      const r = resolvePrice(model);
+      expect(r!.key).toBe(model);
+      expect(r!.price.input).toBe(input);
+      expect(r!.price.output).toBe(output);
+    }
+    expect(resolvePrice("claude-opus-5.6")!.key).toBe("claude-opus-5-6");
+    expect(resolvePrice("claude-fable-5.2")!.key).toBe("claude-fable-5-2");
+  });
+
   it("keeps Claude Code fast-mode rows apart from Cursor -fast ids", () => {
     expect(resolvePrice("claude-opus-5-5@fast")!.price.input).toBe(0.000008);
     // "@" is not a dash segment, so a dated id never trims onto the fast row.
@@ -217,21 +236,21 @@ describe("resolvePrice progressive suffix trim", () => {
 describe("COMPARISON_MODELS", () => {
   it("cursor is the claude-code set plus the composer models", () => {
     expect(COMPARISON_MODELS.claudeCode).toEqual([
-      "claude-fable-5",
-      "claude-opus-5-5",
+      "claude-fable-5-2",
+      "claude-opus-5-6",
       "claude-opus-5",
       "claude-opus-4-8",
-      "claude-sonnet-5-5",
+      "claude-sonnet-5-6",
       "claude-sonnet-5",
       "claude-sonnet-4-6",
       "claude-haiku-4-5",
     ]);
     expect(COMPARISON_MODELS.cursor).toEqual([
-      "claude-fable-5",
-      "claude-opus-5-5",
+      "claude-fable-5-2",
+      "claude-opus-5-6",
       "claude-opus-4-8",
       "claude-opus-5",
-      "claude-sonnet-5-5",
+      "claude-sonnet-5-6",
       "claude-sonnet-4-6",
       "claude-sonnet-5",
       "claude-haiku-4-5",
