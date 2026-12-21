@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.30.1
+
+- **Late December model rates.** The built-in rate table now matches the 2026-12-21 rate card. New rows: Claude Opus 5.6 (and its fast mode), Claude Sonnet 5.6, Gemini Helium, Muse Ember 1.1 and Amazon Ergo. GPT-5.6 Sol is back to OpenAI's $5 in / $30 out per million tokens (it was $4 / $20). The "what would this have cost on…" comparison now shows Claude Fable 5.2, Opus 5.6 and Sonnet 5.6 in place of Fable 5, Opus 5.5 and Sonnet 5.5.
+
 ## 0.30.0
 
 - **Now on the VS Code Marketplace.** Install from the Extensions pane in VS Code, or from the [Marketplace listing](https://marketplace.visualstudio.com/items?itemName=promptconduit.promptconduit). 0.27.0 to 0.30.0 are now out on Open VSX too. The Marketplace package uses plain listing text, because the Marketplace refuses listings containing some words.
