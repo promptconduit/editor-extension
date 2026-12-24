@@ -8,10 +8,12 @@ for each prompt, round-trip by round-trip, tells you what would have been
 cheaper, and compares the run with how you've done the same kind of task before.
 
 Everything is computed on your machine from your local event log
-(`~/.promptconduit/events.jsonl`). None of your code or prompts leave your device.
-The one exception is **PromptConduit: Send Feedback**: when you type a note and
-send it, the note goes to `api.promptconduit.dev` with your editor, version and
-OS, and nothing else.
+(`~/.promptconduit/events.jsonl`). The extension uploads none of your code or prompts. The one thing it sends is
+**PromptConduit: Send Feedback**: when you type a note and send it, the note goes
+to `api.promptconduit.dev` with your editor, version and OS, and nothing else.
+The `promptconduit` command-line tool is separate: if you sign in to it, it syncs
+your sessions, prompts included, to your account. See
+[what syncs](https://promptconduit.dev/security).
 
 ## The Loop
 
