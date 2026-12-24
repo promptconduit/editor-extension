@@ -443,8 +443,8 @@ function scatterSvg(h: HistoryView): string {
 function renderTeam(s: LoopPanelState): string {
   const kind = esc(TASK_KIND_LABEL[s.ledger?.taskKind ?? "other"]);
   const body = s.signedIn
-    ? `<p>See how your teammates run ${kind} tasks: cost, round-trips and context per person, and the habits that keep them cheap. Tasks are grouped by type, so prompt text never leaves anyone's machine.</p><span><a data-href="${esc(s.teamUrl)}">Open team comparison →</a> <button type="button" data-cmd="inviteTeammate">Invite a teammate</button></span>`
-    : `<p>Compare ${kind} tasks with your teammates' runs, grouped by task type so prompt text never leaves anyone's machine. Sign in with <code>promptconduit login</code>. Free for up to 3 people.</p><span><button type="button" class="primary" data-cmd="login">Sign in</button> <a data-href="${esc(s.teamUrl)}">Learn more →</a></span>`;
+    ? `<p>See how your teammates run ${kind} tasks: cost, round-trips and context per person, and the habits that keep them cheap. Tasks are grouped by type, so teammates never see each other's prompts.</p><span><a data-href="${esc(s.teamUrl)}">Open team comparison →</a> <button type="button" data-cmd="inviteTeammate">Invite a teammate</button></span>`
+    : `<p>Compare ${kind} tasks with your teammates' runs, grouped by task type so teammates never see each other's prompts. Sign in with <code>promptconduit login</code>, which also syncs your sessions to your account. Free for up to 3 people.</p><span><button type="button" class="primary" data-cmd="login">Sign in</button> <a data-href="${esc(s.teamUrl)}">Learn more →</a></span>`;
   return `<section aria-labelledby="h-team">
     <div class="sec-head"><h2 id="h-team">How your team does it</h2></div>
     <div class="card">${body}</div>

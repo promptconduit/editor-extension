@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.30.2
+
+- **Clearer privacy wording.** The extension uploads none of your code or prompts, and that hasn't changed. The listing and the team comparison card now also say that the `promptconduit` CLI is separate: if you sign in to it, it syncs your sessions, prompts included, to your account. Teammates never see each other's prompts.
+
 ## 0.30.1
 
 - **Late December model rates.** The built-in rate table now matches the 2026-12-21 rate card. New rows: Claude Opus 5.6 (and its fast mode), Claude Sonnet 5.6, Gemini Helium, Muse Ember 1.1 and Amazon Ergo. GPT-5.6 Sol is back to OpenAI's $5 in / $30 out per million tokens (it was $4 / $20). The "what would this have cost on…" comparison now shows Claude Fable 5.2, Opus 5.6 and Sonnet 5.6 in place of Fable 5, Opus 5.5 and Sonnet 5.5.
