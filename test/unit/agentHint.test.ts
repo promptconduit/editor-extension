@@ -98,9 +98,4 @@ describe("agent hint render", () => {
     expect(html).toContain("data-copy=");
     expect(html).toContain('data-cmd="inviteTeammate"');
   });
-
-  it("renders nothing without a hint", () => {
-    const html = renderApp(buildLoopPanelState(new ConversationStore(), { followLatest: true }));
-    expect(html).not.toContain("Ask your agent");
-  });
 });

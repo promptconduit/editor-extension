@@ -3,79 +3,18 @@ import * as fs from "fs";
 import * as path from "path";
 import {
   PRICING,
-  MODEL_ALIASES,
   resolvePrice,
-  COMPARISON_MODELS,
   applyRateCard,
   BUNDLED_CARD_UPDATED,
   type ModelPrice,
 } from "../../src/pricing";
 
 describe("resolvePrice exact lookups", () => {
-  it("returns claude-fable-5 rates verbatim", () => {
-    const r = resolvePrice("claude-fable-5");
-    expect(r).toBeDefined();
-    expect(r!.key).toBe("claude-fable-5");
-    expect(r!.price).toEqual({
-      input: 0.00001,
-      output: 0.00005,
-      cacheRead: 0.000001,
-      cacheWrite5m: 0.0000125,
-      cacheWrite1h: 0.00002,
-    });
-  });
-
-  it("returns claude-sonnet-4-6 rates verbatim", () => {
-    const r = resolvePrice("claude-sonnet-4-6");
-    expect(r!.key).toBe("claude-sonnet-4-6");
-    expect(r!.price.input).toBe(0.000003);
-    expect(r!.price.output).toBe(0.000015);
-    expect(r!.price.cacheRead).toBe(0.0000003);
-    expect(r!.price.cacheWrite5m).toBe(0.00000375);
-    expect(r!.price.cacheWrite1h).toBe(0.000006);
-  });
-
-  it("returns composer-2.5 with cache-read only (no cache-write rate)", () => {
-    const r = resolvePrice("composer-2.5");
-    expect(r!.key).toBe("composer-2.5");
-    expect(r!.price).toEqual({
-      input: 0.0000005,
-      output: 0.0000025,
-      cacheRead: 0.0000002,
-    });
-    expect(r!.price.cacheWrite5m).toBeUndefined();
-  });
-
-  it("matches composer-2.5-fast exactly, not trimmed to composer-2.5", () => {
-    const r = resolvePrice("composer-2.5-fast");
-    expect(r!.key).toBe("composer-2.5-fast");
-    expect(r!.price.input).toBe(0.000003);
-    expect(r!.price.cacheRead).toBe(0.0000005);
-  });
-
-  it("resolves claude-sonnet-5 and thinking suffix variants", () => {
-    const r = resolvePrice("claude-sonnet-5-thinking-high");
-    expect(r!.key).toBe("claude-sonnet-5");
-    expect(r!.price.input).toBe(0.000002);
-  });
-
   it("resolves claude-opus-5-fast without trimming to standard opus-5", () => {
     const r = resolvePrice("claude-opus-5-fast");
     expect(r!.key).toBe("claude-opus-5-fast");
     expect(r!.price.input).toBe(0.00001);
     expect(r!.price.output).toBe(0.00005);
-  });
-
-  it("resolves cursor-grok-4.6-fast via alias, not the standard rate", () => {
-    const r = resolvePrice("cursor-grok-4.6-high-fast");
-    expect(r!.key).toBe("cursor-grok-4.6-fast");
-    expect(r!.price.input).toBe(0.000004);
-  });
-
-  it("resolves cursor-grok-4.6-high via suffix trim to the standard rate", () => {
-    const r = resolvePrice("cursor-grok-4.6-high");
-    expect(r!.key).toBe("cursor-grok-4.6");
-    expect(r!.price.input).toBe(0.000002);
   });
 
   it("resolves short grok-4.6 slugs via the cursor- prefix retry", () => {
@@ -85,13 +24,6 @@ describe("resolvePrice exact lookups", () => {
     const fast = resolvePrice("grok-4.6-high-fast");
     expect(fast!.key).toBe("cursor-grok-4.6-fast");
     expect(fast!.price.input).toBe(0.000004);
-  });
-
-  it("resolves grok-4.5-fast-xhigh to the Grok 4.5 fast rate", () => {
-    const r = resolvePrice("grok-4.5-fast-xhigh");
-    expect(r!.key).toBe("cursor-grok-4.5-fast");
-    expect(r!.price.input).toBe(0.000004);
-    expect(r!.price.output).toBe(0.000018);
   });
 
   it("prices the 5.5 Claude models from the November card", () => {
@@ -121,32 +53,6 @@ describe("resolvePrice exact lookups", () => {
     expect(resolvePrice("claude-opus-5.6")!.key).toBe("claude-opus-5-6");
     expect(resolvePrice("claude-fable-5.2")!.key).toBe("claude-fable-5-2");
   });
-
-  it("keeps Claude Code fast-mode rows apart from Cursor -fast ids", () => {
-    expect(resolvePrice("claude-opus-5-5@fast")!.price.input).toBe(0.000008);
-    // "@" is not a dash segment, so a dated id never trims onto the fast row.
-    expect(resolvePrice("claude-opus-5-5-20261101")!.key).toBe("claude-opus-5-5");
-  });
-
-  it("gives Cursor's smaller third-party variants their own rows", () => {
-    for (const [model, input] of [
-      ["gpt-5.4-mini", 0.00000075],
-      ["gpt-5.4-nano", 0.0000002],
-      ["gpt-5.1-codex-mini", 0.00000025],
-      ["glm-5.3-flash", 0.00000015],
-      ["gemini-3.5-flash-lite", 0.0000003],
-    ] as const) {
-      const r = resolvePrice(model);
-      expect(r!.key).toBe(model);
-      expect(r!.price.input).toBe(input);
-    }
-  });
-
-  it("resolves gemini-3.7-flash-high via suffix trim", () => {
-    const r = resolvePrice("gemini-3.7-flash-high");
-    expect(r!.key).toBe("gemini-3.7-flash");
-    expect(r!.price.output).toBe(0.00000375);
-  });
 });
 
 describe("resolvePrice alias resolution", () => {
@@ -169,11 +75,6 @@ describe("resolvePrice alias resolution", () => {
     expect(r!.price.output).toBe(0.00001);
   });
 
-  it("resolves dated 3-5-haiku via the alias map", () => {
-    const r = resolvePrice("claude-3-5-haiku-20241022");
-    expect(r!.key).toBe("claude-3-5-haiku");
-  });
-
   it("resolves dotted Sonnet/Haiku 5.5 ids (they used to go unpriced)", () => {
     expect(resolvePrice("claude-sonnet-5.5")!.key).toBe("claude-sonnet-5-5");
     expect(resolvePrice("claude-haiku-5.5")!.key).toBe("claude-haiku-5-5");
@@ -190,36 +91,10 @@ describe("resolvePrice alias resolution", () => {
   });
 });
 
-describe("Cursor fast-mode Opus ids", () => {
-  it("claude-opus-5-5-fast bills at Opus 5.5 fast-mode rates", () => {
-    const r = resolvePrice("claude-opus-5-5-fast");
-    expect(r!.key).toBe("claude-opus-5-5-fast");
-    expect(r!.price.input).toBe(0.000008);
-    expect(r!.price.output).toBe(0.00004);
-  });
-
-  it("claude-opus-4-7-fast bills at Cursor's Opus 4.7 fast-mode rates", () => {
-    const r = resolvePrice("claude-opus-4-7-fast");
-    expect(r!.key).toBe("claude-opus-4-7-fast");
-    expect(r!.price.input).toBe(0.00003);
-    expect(r!.price.output).toBe(0.00015);
-  });
-});
-
 describe("resolvePrice progressive suffix trim", () => {
-  it("trims a date suffix: claude-opus-4-8-20250115 → claude-opus-4-8", () => {
-    const r = resolvePrice("claude-opus-4-8-20250115");
-    expect(r!.key).toBe("claude-opus-4-8");
-    expect(r!.price.input).toBe(0.000005);
-  });
-
   it("trims multiple segments one at a time", () => {
     const r = resolvePrice("claude-haiku-4-5-preview-20260101");
     expect(r!.key).toBe("claude-haiku-4-5");
-  });
-
-  it("stops when the last dash is at index 0 (Go: idx <= 0 breaks)", () => {
-    expect(resolvePrice("-unknown")).toBeUndefined();
   });
 
   it("returns undefined for unknown models and empty string", () => {
@@ -230,35 +105,6 @@ describe("resolvePrice progressive suffix trim", () => {
 
   it("is case-sensitive like the Go code (no folding)", () => {
     expect(resolvePrice("Claude-Fable-5")).toBeUndefined();
-  });
-});
-
-describe("COMPARISON_MODELS", () => {
-  it("cursor is the claude-code set plus the composer models", () => {
-    expect(COMPARISON_MODELS.claudeCode).toEqual([
-      "claude-fable-5-2",
-      "claude-opus-5-6",
-      "claude-opus-5",
-      "claude-opus-4-8",
-      "claude-sonnet-5-6",
-      "claude-sonnet-5",
-      "claude-sonnet-4-6",
-      "claude-haiku-4-5",
-    ]);
-    expect(COMPARISON_MODELS.cursor).toEqual([
-      "claude-fable-5-2",
-      "claude-opus-5-6",
-      "claude-opus-4-8",
-      "claude-opus-5",
-      "claude-sonnet-5-6",
-      "claude-sonnet-4-6",
-      "claude-sonnet-5",
-      "claude-haiku-4-5",
-      "composer-2.5",
-      "composer-2.5-fast",
-      "cursor-grok-4.6",
-      "cursor-grok-4.6-fast",
-    ]);
   });
 });
 

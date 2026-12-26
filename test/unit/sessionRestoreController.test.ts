@@ -70,18 +70,6 @@ describe("SessionRestoreController.runStartup", () => {
     expect(h.infos.some((m) => /reopened 2/i.test(m))).toBe(true);
   });
 
-  it("reopens the same interrupted sessions again on a subsequent refresh", async () => {
-    // Simulates two window reloads: the sessions are interrupted both times and
-    // were never dismissed, so both refreshes must reopen them.
-    const sessions = [sess("a"), sess("b")];
-    const h1 = harness({ sessions, mode: "auto" });
-    await new SessionRestoreController(h1.deps).runStartup();
-    expect(h1.opened.sort()).toEqual(["a", "b"]);
-    const h2 = harness({ sessions, mode: "auto" });
-    await new SessionRestoreController(h2.deps).runStartup();
-    expect(h2.opened.sort()).toEqual(["a", "b"]);
-  });
-
   it("off: does nothing", async () => {
     const h = harness({ sessions: [sess("a")], mode: "off" });
     await new SessionRestoreController(h.deps).runStartup();

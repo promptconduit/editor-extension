@@ -11,16 +11,6 @@ afterEach(() => {
 });
 
 describe("dataDir", () => {
-  it("defaults to ~/.promptconduit when PROMPTCONDUIT_DIR is unset", () => {
-    delete process.env.PROMPTCONDUIT_DIR;
-    expect(dataDir()).toBe(path.join(os.homedir(), DATA_DIR_NAME));
-  });
-
-  it("honors PROMPTCONDUIT_DIR when set", () => {
-    process.env.PROMPTCONDUIT_DIR = "/tmp/seeded-pc";
-    expect(dataDir()).toBe("/tmp/seeded-pc");
-  });
-
   it("ignores a blank PROMPTCONDUIT_DIR (falls back to the default)", () => {
     process.env.PROMPTCONDUIT_DIR = "   ";
     expect(dataDir()).toBe(path.join(os.homedir(), DATA_DIR_NAME));

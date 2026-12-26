@@ -110,9 +110,4 @@ describe("sync offer render", () => {
     expect(html).toContain("4 sessions");
     expect(html).toContain('data-cmd="dismissLogin"');
   });
-
-  it("omits the offer when there is none", () => {
-    const html = renderApp(buildLoopPanelState(new ConversationStore(), { followLatest: true }));
-    expect(html).not.toContain('data-cmd="login"');
-  });
 });

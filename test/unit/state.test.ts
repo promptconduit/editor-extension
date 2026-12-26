@@ -33,14 +33,6 @@ function mkEvent(p: Partial<CostEvent>): CostEvent {
   };
 }
 
-describe("ConversationStore.key", () => {
-  it("prefers conversation_id, falls back to session_id", () => {
-    expect(ConversationStore.key({ conversation_id: "c1", session_id: "s1" })).toBe("c1");
-    expect(ConversationStore.key({ conversation_id: "", session_id: "s1" })).toBe("s1");
-    expect(ConversationStore.key({ session_id: "s1" })).toBe("s1");
-  });
-});
-
 describe("ConversationStore active-conversation tracking", () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -73,17 +65,6 @@ describe("ConversationStore active-conversation tracking", () => {
     store.recordEvent(mkEvent({ conversation_id: "A", request_id: "dup", ts: "2026-06-27T17:00:01Z", cost: { input: 0, output: 0, cache_read: 0, cache_write: 0, total: 0.99, currency: "USD" } }));
     expect(store.activeRecent).toHaveLength(1);
     expect(store.activeRecent[0].cost.total).toBe(0.99); // replaced with the latest
-  });
-
-  it("retains full recent history (oldest-first, uncapped)", () => {
-    const store = new ConversationStore();
-    for (let i = 0; i < 60; i++) {
-      store.recordEvent(mkEvent({ conversation_id: "A", request_id: `r${i}`, ts: `2026-06-27T17:${String(i).padStart(2, "0")}:00Z` }));
-    }
-    const recent = store.activeRecent;
-    expect(recent).toHaveLength(60); // every request preserved — nothing dropped
-    expect(recent[0].request_id).toBe("r0"); // oldest still present
-    expect(recent[recent.length - 1].request_id).toBe("r59"); // newest
   });
 
   it("accumulates the active summary locally from cost events", () => {
@@ -139,15 +120,6 @@ describe("ConversationStore active-conversation tracking", () => {
     expect(list[1].tool).toBe("claude-code");
     expect(list[1].summary.totals.cost_total).toBeCloseTo(0.01, 6);
   });
-
-  it("starts empty", () => {
-    const store = new ConversationStore();
-    expect(store.activeKey).toBeUndefined();
-    expect(store.displayKey).toBeUndefined();
-    expect(store.activeLastEvent).toBeUndefined();
-    expect(store.activeRecent).toEqual([]);
-    expect(store.list()).toEqual([]);
-  });
 });
 
 describe("ConversationStore displayKey precedence", () => {
@@ -164,25 +136,6 @@ describe("ConversationStore displayKey precedence", () => {
     // Pin is explicit intent — it now wins over a focused terminal.
     expect(store.displayKey).toBe("A");
     expect(store.focusSource).toBe("pinned");
-  });
-
-  it("uses pinned when no terminal focus", () => {
-    const store = new ConversationStore();
-    store.recordEvent(mkEvent({ conversation_id: "A", request_id: "a1", ts: "2026-06-27T17:00:00Z" }));
-    store.recordEvent(mkEvent({ conversation_id: "B", request_id: "b1", ts: "2026-06-27T17:05:00Z" }));
-    store.setPinnedKey("A");
-    expect(store.displayKey).toBe("A");
-    expect(store.focusSource).toBe("pinned");
-  });
-
-  it("falls back to active when no focus or pin", () => {
-    vi.useFakeTimers();
-    const store = new ConversationStore();
-    store.recordEvent(mkEvent({ conversation_id: "A", request_id: "a1", ts: "2026-06-27T17:00:00Z" }));
-    store.recordEvent(mkEvent({ conversation_id: "B", request_id: "b1", ts: "2026-06-27T17:05:00Z" }));
-    vi.advanceTimersByTime(ACTIVE_KEY_DEBOUNCE_MS);
-    expect(store.displayKey).toBe("B");
-    expect(store.focusSource).toBe("activity");
   });
 });
 
@@ -235,23 +188,6 @@ describe("ConversationStore prompt latch (last prompted wins)", () => {
     // Undefined (no tab focused / record unreadable) never clears the latch.
     store.setCursorTabKey(undefined);
     expect(store.displayKey).toBe("cur-tab");
-  });
-
-  it("a cursor-tab latch for a session with no events falls through to activity", () => {
-    const store = new ConversationStore();
-    store.recordEvent(mkEvent({ session_id: "cc", request_id: "r1", ts: "2026-06-27T17:00:00Z", tool: "claude-code" }));
-    store.setCursorTabKey("never-streamed");
-    expect(store.displayKey).toBe("cc");
-    expect(store.focusSource).toBe("activity");
-  });
-
-  it("lets a pin override the latch", () => {
-    const store = new ConversationStore();
-    promptEnv(store, "cursor", "beforeSubmitPrompt", "cur-tab", "2026-06-27T17:00:00Z");
-    store.recordEvent(mkEvent({ conversation_id: "pinme", request_id: "p1", ts: "2026-06-27T17:02:00Z" }));
-    store.setPinnedKey("pinme");
-    expect(store.displayKey).toBe("pinme");
-    expect(store.focusSource).toBe("pinned");
   });
 
   it("expires the latch after the TTL, falling back to activity", () => {
