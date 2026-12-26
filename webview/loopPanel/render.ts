@@ -15,6 +15,8 @@ export function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
 const usd = (n: number, d = 2) => "$" + n.toFixed(d);
+/** A cost that leaves out calls without a known price: "$0.12+", or "unpriced" when that is all of them. */
+const usdOr = (n: number, unpriced: boolean, d = 2) => (!unpriced ? usd(n, d) : n > 0 ? `${usd(n, d)}+` : "unpriced");
 export function k(n: number): string {
   if (n >= 1_000_000) return (n / 1_000_000).toFixed(2) + "M";
   if (n >= 1000) return Math.round(n / 1000) + "K";
@@ -138,7 +140,7 @@ function renderHeader(s: LoopPanelState, sess: LoopSession): string {
     .map(
       (p) =>
         `<option value="${esc(p.id)}"${p.id === s.selectedPromptId ? " selected" : ""}>${esc(
-          `${usd(p.usd)} · ${p.text || "(no text)"}`.slice(0, 90),
+          `${usdOr(p.usd, p.unpriced)} · ${p.text || "(no text)"}`.slice(0, 90),
         )}${p.live ? " · running" : ""}</option>`,
     )
     .join("");
@@ -146,7 +148,7 @@ function renderHeader(s: LoopPanelState, sess: LoopSession): string {
     <select id="pick" aria-label="Prompt">${options}</select>
     <button id="latest" type="button"${s.followLatest ? " disabled" : ""}>${s.followLatest ? "Following latest" : "Follow latest"}</button>
     <span class="grow"></span>
-    <span class="meta"><span>${esc(sess.tool)}${sess.where ? " · " + esc(sess.where) : ""}</span><span>session <b>${usd(sess.totalUsd)}</b></span>${FOCUS_NOTE[s.focusSource] ? `<span class="focus">${FOCUS_NOTE[s.focusSource]}</span>` : ""}</span>
+    <span class="meta"><span>${esc(sess.tool)}${sess.where ? " · " + esc(sess.where) : ""}</span><span>session <b>${usdOr(sess.totalUsd, sess.unpriced)}</b></span>${FOCUS_NOTE[s.focusSource] ? `<span class="focus">${FOCUS_NOTE[s.focusSource]}</span>` : ""}</span>
   </div>`;
   const open = `<header data-session="${esc(sess.key)}">`;
   if (!L) {
@@ -161,14 +163,19 @@ function renderHeader(s: LoopPanelState, sess: LoopSession): string {
   const share = tot > 0 ? Math.round((reread / tot) * 100) : 0;
   const model = inPrompt[0]?.model ?? "";
   const live = sess.prompts.find((p) => p.id === s.selectedPromptId)?.live;
-  const headline =
-    share >= 50
+  const unpriced = inPrompt.filter((c) => c.unpriced);
+  const noPrice = unpriced.length > 0 && tot === 0;
+  const headline = unpriced.length > 0
+    ? noPrice
+      ? "The cost of this prompt is unknown: its model has no price yet."
+      : `At least ${usd(tot)} for this prompt. ${unpriced.length} of its ${inPrompt.length} round-trips used a model without a known price.`
+    : share >= 50
       ? `${usd(tot)} for this prompt. ${share}% of it was re-reading the conversation.`
       : `${usd(tot)} for this prompt. Most of it was new work, not re-reading.`;
   const lede =
     inPrompt.length <= 1
       ? `One round-trip to the model, reading ~${k(L.avgContext)} tokens.`
-      : `The model made ${inPrompt.length} round-trips. On each one it read the <span class="r">same ~${k(L.avgContext)} tokens of history</span> again, which cost <b class="num">${usd(reread)}</b> in total. Everything new, including tool output and <span class="o">what the model wrote</span>, came to ${int(newTok)} tokens and <b class="num">${usd(fresh)}</b>. Tools cost nothing themselves. Each one costs a round-trip.`;
+      : `The model made ${inPrompt.length} round-trips. On each one it read the <span class="r">same ~${k(L.avgContext)} tokens of history</span> again${noPrice ? "" : `, which cost <b class="num">${usdOr(reread, unpriced.length > 0)}</b> in total`}. Everything new, including tool output and <span class="o">what the model wrote</span>, came to ${int(newTok)} tokens${noPrice ? "" : ` and <b class="num">${usdOr(fresh, unpriced.length > 0)}</b>`}. Tools cost nothing themselves. Each one costs a round-trip.`;
   return `${open}
     <div class="eyebrow">The Loop ·${esc(TASK_KIND_LABEL[L.taskKind])} task${live ? ' · <span class="live">● running</span>' : ""}</div>
     ${picker}
@@ -249,7 +256,7 @@ export function loopSvg(L: LoopLedger): { svg: string; geo: LoopGeometry } {
       yb -= h;
       out.push(`<rect class="${cls} ex" ${attr({ x: x0, y: yb, width: colW, height: h })}/>`);
     }
-    out.push(`<text ${attr({ x: x0 + colW / 2, y: yb - 5, "text-anchor": "middle", "font-size": 10.5 })} class="fg b">${usd(c.usd.total)}</text>`);
+    out.push(`<text ${attr({ x: x0 + colW / 2, y: yb - 5, "text-anchor": "middle", "font-size": 10.5 })} class="fg b">${usdOr(c.usd.total, !!c.unpriced)}</text>`);
     out.push(`<rect class="f-none" ${attr({ x: x0 - 4, y: top - 22, width: colW + 8, height: VH - top + 10 })}/>`);
     out.push(`</g>`);
     // tools between this call and the next
@@ -282,11 +289,12 @@ export function loopSvg(L: LoopLedger): { svg: string; geo: LoopGeometry } {
 }
 
 function callTip(c: LoopCall, i: number): string {
+  const cost = (n: number) => (c.unpriced ? "" : ` · ${usd(n, 3)}`);
   return [
-    `Call #${i + 1} · ${usd(c.usd.total, 3)}${c.afterPrompt ? " · after the prompt ended" : ""}`,
-    `re-read ${int(c.tokens.cache_read)} tok · ${usd(c.usd.cache_read, 3)}`,
-    `new context ${int(c.tokens.cache_write + c.tokens.input)} tok · ${usd(c.usd.cache_write + c.usd.input, 3)}`,
-    `model wrote ${int(c.tokens.output)} tok · ${usd(c.usd.output, 3)}`,
+    `Call #${i + 1} · ${usdOr(c.usd.total, !!c.unpriced, 3)}${c.afterPrompt ? " · after the prompt ended" : ""}`,
+    `re-read ${int(c.tokens.cache_read)} tok${cost(c.usd.cache_read)}`,
+    `new context ${int(c.tokens.cache_write + c.tokens.input)} tok${cost(c.usd.cache_write + c.usd.input)}`,
+    `model wrote ${int(c.tokens.output)} tok${cost(c.usd.output)}`,
   ].join("\n");
 }
 
@@ -313,7 +321,8 @@ function renderLoop(L: LoopLedger, advice: Advice[], subs?: LoopPanelState["suba
       }</p></div>`,
     );
   }
-  if (inPrompt.length > 1) {
+  const unpriced = inPrompt.some((c) => c.unpriced);
+  if (inPrompt.length > 1 && !unpriced) {
     notes.push(
       `<div class="note reread"><span class="k">${usd(reread)}</span><p><strong>Re-reading ~${k(L.avgContext)} tokens, ${inPrompt.length} times.</strong> About <strong>${usd(reread / inPrompt.length, 3)}</strong> per round-trip, whatever the step does. A status check costs the same as writing code.</p></div>`,
     );
@@ -321,14 +330,14 @@ function renderLoop(L: LoopLedger, advice: Advice[], subs?: LoopPanelState["suba
   for (const a of advice.filter((x) => x.kind === "note")) {
     const cls = a.id === "after-prompt-wake" || a.title.includes("expired") ? "warn" : "good";
     notes.push(
-      `<div class="note ${cls}"><span class="k">${usd(a.usdIfApplied)}</span><p><strong>${esc(a.title)}.</strong> ${esc(a.detail)}${guide(a)}</p></div>`,
+      `<div class="note ${cls}"><span class="k">${usdOr(a.usdIfApplied, a.usdIfApplied === 0)}</span><p><strong>${esc(a.title)}.</strong> ${esc(a.detail)}${guide(a)}</p></div>`,
     );
   }
   return `<section aria-labelledby="h-loop">
     <div class="sec-head"><h2 id="h-loop">The loop</h2>
       <div class="legend"><span><i class="sw read"></i>history re-read from cache</span><span><i class="sw write"></i>new context written to cache</span><span><i class="sw out"></i>what the model wrote</span></div></div>
     <p class="muted">Each column is one round-trip to the model, as tall as the conversation it had to read. The tools it ran sit between columns. Each column's cost is shown underneath. Hover for detail.</p>
-    <div class="stage"><div class="controls"><button id="replay" type="button">▶ Replay</button><span class="meter">running total<b id="meter">${usd(inPrompt.reduce((a, c) => a + c.usd.total, 0))}</b></span></div>
+    <div class="stage"><div class="controls"><button id="replay" type="button">▶ Replay</button><span class="meter">running total<b${unpriced ? "" : ' id="meter"'}>${usdOr(inPrompt.reduce((a, c) => a + c.usd.total, 0), unpriced)}</b></span></div>
       <div class="scroll">${svg}</div></div>
     ${notes.length ? `<div class="notes">${notes.join("")}</div>` : ""}
   </section>`;
@@ -376,6 +385,8 @@ function renderHistory(L: LoopLedger, h?: HistoryView): string {
       <p class="muted">${
         L.taskKind === "other"
           ? "This prompt didn't match a task type, so there's nothing to compare it with."
+          : L.calls.some((c) => !c.afterPrompt && c.unpriced)
+          ? "This prompt used a model without a known price, so its cost can't be compared with your usual."
           : `Not enough past ${esc(label)} tasks yet. Once you've run three, this compares cost, round-trips and context with your usual.`
       }</p></section>`;
   }
@@ -506,11 +517,11 @@ function renderGrowth(sess: LoopSession, selected?: string): string {
   const pct = (v: number) => (T > 0 ? Math.round((v / T) * 100) : 0);
   const split = `<svg viewBox="0 0 1000 12" preserveAspectRatio="none"><rect class="f-read" x="0" width="${((Rd / T) * 1000).toFixed(1)}" height="12"/><rect class="f-write" x="${((Rd / T) * 1000).toFixed(1)}" width="${((Wr / T) * 1000).toFixed(1)}" height="12"/><rect class="f-out" x="${(((Rd + Wr) / T) * 1000).toFixed(1)}" width="${((Ou / T) * 1000).toFixed(1)}" height="12"/></svg>`;
   return `<section aria-labelledby="h-sess">
-    <div class="sec-head"><h2 id="h-sess">How this session got to ${k(g[n - 1][1])} tokens</h2><span class="eyebrow">${n} calls · ${usd(T)}</span></div>
+    <div class="sec-head"><h2 id="h-sess">How this session got to ${k(g[n - 1][1])} tokens</h2><span class="eyebrow">${n} calls · ${usdOr(T, sess.unpriced)}</span></div>
     <p class="muted">Context size on every model call in this session. Everything you add stays in the history, and every later call reads it again.</p>
     <div class="stage"><div class="scroll"><svg id="growth" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Context size across the session">${out.join("")}</svg></div></div>
-    <div class="split">${split}</div>
-    <div class="splitlab"><span>re-reading history <b>${usd(Rd)}</b> (${pct(Rd)}%)</span><span>writing new context <b>${usd(Wr)}</b> (${pct(Wr)}%)</span><span>model output <b>${usd(Ou)}</b> (${pct(Ou)}%)</span></div>
+    ${T === 0 ? "" : `<div class="split">${split}</div>
+    <div class="splitlab"><span>re-reading history <b>${usd(Rd)}</b> (${pct(Rd)}%)</span><span>writing new context <b>${usd(Wr)}</b> (${pct(Wr)}%)</span><span>model output <b>${usd(Ou)}</b> (${pct(Ou)}%)</span></div>`}
   </section>`;
 }
 

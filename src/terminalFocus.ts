@@ -126,63 +126,47 @@ export class TerminalFocusController {
       return;
     }
 
+    // Show the last known session at once, but ask again: another session may
+    // have started in this terminal since. An unanswered question keeps it.
     const cached = this.terminalCache.get(term);
     if (cached) {
       this.setFocus(cached);
-      return;
     }
-
-    let shellPid: number | undefined;
-    try {
-      shellPid = await term.processId;
-    } catch {
-      shellPid = undefined;
-    }
+    const current = await this.askSession(term, cached, () => gen === this.resolveGen);
     if (gen !== this.resolveGen) {
       return; // focus moved on while we awaited
     }
-    if (!shellPid) {
-      this.setFocus(undefined);
-      return;
+    if (current) {
+      this.terminalCache.set(term, current);
     }
-
-    const binary = this.deps.resolveBinary();
-    if (!binary) {
-      this.setFocus(undefined);
-      return;
+    if (!cached || (current && current !== cached)) {
+      this.setFocus(current);
     }
+  }
 
+  /** The Claude session running in a terminal, or undefined when none is found. */
+  private async askSession(
+    term: vscode.Terminal,
+    cached: string | undefined,
+    stillFocused: () => boolean,
+  ): Promise<string | undefined> {
     try {
-      const raw = await this.deps.runResolve(binary, shellPid);
-      if (gen !== this.resolveGen) {
-        return;
+      const shellPid = await term.processId;
+      const binary = shellPid && stillFocused() ? this.deps.resolveBinary() : null;
+      if (!shellPid || !binary) {
+        return undefined;
       }
-      const result = parseResolveJson(raw);
+      const result = parseResolveJson(await this.deps.runResolve(binary, shellPid));
       if (result.ambiguous && result.candidates && result.candidates.length > 0) {
-        const picked = await this.deps.pickCandidate(result.candidates);
-        if (gen !== this.resolveGen) {
-          return;
+        if (!stillFocused() || result.candidates.some((c) => c.session_id === cached)) {
+          return cached;
         }
-        if (picked) {
-          this.terminalCache.set(term, picked);
-          this.setFocus(picked);
-        } else {
-          this.setFocus(undefined);
-        }
-        return;
+        return await this.deps.pickCandidate(result.candidates);
       }
-      if (result.session_id) {
-        this.terminalCache.set(term, result.session_id);
-        this.setFocus(result.session_id);
-        return;
-      }
+      return result.session_id;
     } catch {
-      // Best-effort — fall back to activity-based selection.
-      if (gen !== this.resolveGen) {
-        return;
-      }
+      return undefined; // Best-effort: fall back to activity-based selection.
     }
-    this.setFocus(undefined);
   }
 
   dispose(): void {

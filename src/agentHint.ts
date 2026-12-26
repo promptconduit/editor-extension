@@ -9,7 +9,7 @@
 import { execFile } from "child_process";
 import * as vscode from "vscode";
 import { readCloudSyncEnabled } from "./cloudAccount";
-import { shellQuote } from "./syncOffer";
+import { shellCommand } from "./syncOffer";
 import type { AgentHint } from "./loopPanel/protocol";
 
 const DISMISS_KEY = "promptconduit.agentHint.dismissed";
@@ -191,7 +191,7 @@ export class AgentHintController {
       if (pick) {
         const term = vscode.window.createTerminal({ name: "PromptConduit MCP" });
         term.show();
-        term.sendText(`${shellQuote(bin)} mcp install ${this.hostTool}`);
+        term.sendText(shellCommand([bin, "mcp", "install", this.hostTool]));
       }
       return;
     }

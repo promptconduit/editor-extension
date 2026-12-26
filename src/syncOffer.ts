@@ -13,12 +13,25 @@ import type { SyncOffer } from "./loopPanel/protocol";
 
 const DISMISS_KEY = "promptconduit.loginCta.dismissed";
 
-/** Quote a binary path for a terminal command. Bare names and simple paths stay bare. */
-export function shellQuote(bin: string): string {
-  if (/^[A-Za-z0-9_./:+@=-]+$/.test(bin)) {
-    return bin;
-  }
-  return `'${bin.replace(/'/g, `'\\''`)}'`;
+/**
+ * A command line for the default terminal's shell, each argument quoted when it
+ * needs to be. PowerShell only runs a quoted path behind the call operator (&),
+ * and cmd.exe only knows double quotes.
+ */
+export function shellCommand(
+  args: string[],
+  shell: string = vscode.env.shell || (process.platform === "win32" ? "powershell.exe" : "sh"),
+): string {
+  const name = shell.split(/[\\/]/).pop()!.toLowerCase();
+  const powershell = /^(powershell|pwsh)/.test(name);
+  const quote = (arg: string) => {
+    if (/^[A-Za-z0-9_./:+@=-]+$/.test(arg)) return arg;
+    if (powershell) return `'${arg.replace(/'/g, "''")}'`;
+    if (/^cmd(\.exe)?$/.test(name)) return `"${arg.replace(/"/g, "")}"`;
+    return `'${arg.replace(/'/g, `'\\''`)}'`;
+  };
+  const line = args.map(quote).join(" ");
+  return powershell && line.startsWith("'") ? `& ${line}` : line;
 }
 
 export class SyncOfferController {

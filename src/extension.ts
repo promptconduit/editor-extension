@@ -12,7 +12,7 @@ import { UpdatePromptController } from "./updatePrompt";
 import { SessionRestoreController, makeRestoreDeps, recordDismissed } from "./sessionRestore";
 import { TerminalFocusController, makeTerminalFocusDeps } from "./terminalFocus";
 import { cursorTabs } from "./optionalFeatures";
-import { SyncOfferController, shellQuote } from "./syncOffer";
+import { SyncOfferController, shellCommand } from "./syncOffer";
 import { readPublishedRateCard } from "./rateCard";
 import { applyRateCard } from "./pricing";
 import { readCloudSyncEnabled } from "./cloudAccount";
@@ -126,7 +126,7 @@ function activateInner(context: vscode.ExtensionContext): void {
       }
       const term = vscode.window.createTerminal({ name: "PromptConduit login" });
       term.show();
-      term.sendText(`${shellQuote(bin)} login`);
+      term.sendText(shellCommand([bin, "login"]));
     }),
     vscode.commands.registerCommand("promptconduit.account.dismissLogin", () => {
       syncOffers.dismiss();
@@ -153,7 +153,7 @@ function activateInner(context: vscode.ExtensionContext): void {
       }
       const term = vscode.window.createTerminal({ name: "PromptConduit invite" });
       term.show();
-      term.sendText(`${shellQuote(bin)} team invite ${shellQuote(email.trim())}`);
+      term.sendText(shellCommand([bin, "team", "invite", email.trim()]));
     }),
     vscode.commands.registerCommand("promptconduit.memory.browse", () => {
       const bin = setup.requireCli("then browse memory again");

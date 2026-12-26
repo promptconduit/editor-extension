@@ -8,7 +8,7 @@ import { locateBinary } from "./binary";
 import { logDisabled, eventsJsonlPath, rotatedJsonlPath } from "./tail";
 import { SetupStep, setupStep, setupState, SetupState } from "./setup";
 import { installCommand } from "./optionalFeatures";
-import { shellQuote } from "./syncOffer";
+import { shellCommand } from "./syncOffer";
 
 const RECHECK_MS = 10_000;
 
@@ -93,7 +93,7 @@ export class SetupController implements vscode.Disposable {
     }
     const term = vscode.window.createTerminal({ name: "PromptConduit setup" });
     term.show();
-    term.sendText(`${shellQuote(bin)} init`);
+    term.sendText(shellCommand([bin, "init"]));
   }
 
   /**

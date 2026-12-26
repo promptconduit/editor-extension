@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.30.3
+
+- **"Unpriced" instead of $0.00.** When a prompt ran on a model the rate table doesn't know yet, The Loop now says its cost is unknown. If only some calls are unpriced, totals show as a minimum, such as "$0.12+".
+- **The right session in a reused terminal.** If you exit Claude Code and start another session in the same terminal, the status bar and The Loop now follow the new one when you focus that terminal.
+- **Commands run in Windows PowerShell and cmd.** Sign in, set up, invite and MCP registration now quote the CLI's path the way your default shell expects.
+
 ## 0.30.2
 
 - **Clearer privacy wording.** The extension uploads none of your code or prompts, and that hasn't changed. The listing and the team comparison card now also say that the `promptconduit` CLI is separate: if you sign in to it, it syncs your sessions, prompts included, to your account. Teammates never see each other's prompts.

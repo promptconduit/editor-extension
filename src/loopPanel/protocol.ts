@@ -13,6 +13,8 @@ export interface LoopPromptRow {
   text: string;
   ts?: string;
   usd: number;
+  /** Some calls used a model without a known price: `usd` leaves them out. */
+  unpriced: boolean;
   roundTrips: number;
   kind: TaskKind;
   /** Still running (no Stop yet). */
@@ -28,6 +30,8 @@ export interface LoopSession {
   /** "repo · branch" when known. */
   where?: string;
   totalUsd: number;
+  /** Some calls used a model without a known price: `totalUsd` leaves them out. */
+  unpriced: boolean;
   /** Newest first. */
   prompts: LoopPromptRow[];
   growth: GrowthPoint[];

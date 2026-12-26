@@ -111,6 +111,50 @@ describe("TerminalFocusController resolve race", () => {
   });
 });
 
+describe("TerminalFocusController reused terminal", () => {
+  function reused(answers: string[]) {
+    const closed: string[] = [];
+    let picks = 0;
+    const controller = new TerminalFocusController(
+      makeDeps(
+        async () => answers.shift() ?? Promise.reject(new Error("timeout")),
+        () => {},
+        async (c) => {
+          picks += 1;
+          return c[0].session_id;
+        },
+        (id) => closed.push(id),
+      ),
+    );
+    return { controller, closed, term: fakeTerminal(5), picks: () => picks };
+  }
+
+  it("follows the session that replaced the first one, and reports that one on close", async () => {
+    const { controller, closed, term } = reused(['{"session_id":"A"}', '{"session_id":"B"}']);
+    await controller.resolveTerminal(term);
+    expect(controller.sessionKey).toBe("A");
+    await controller.resolveTerminal(term);
+    expect(controller.sessionKey).toBe("B");
+    controller.onTerminalClosed(term);
+    expect(closed).toEqual(["B"]);
+  });
+
+  it("keeps the known session when the CLI finds none or fails", async () => {
+    const { controller, term } = reused(['{"session_id":"A"}', "{}"]);
+    for (let i = 0; i < 3; i++) await controller.resolveTerminal(term);
+    expect(controller.sessionKey).toBe("A");
+  });
+
+  it("asks which session only once while the picked one is still running", async () => {
+    const two = '{"ambiguous":true,"candidates":[{"session_id":"A"},{"session_id":"B"}]}';
+    const { controller, term, picks } = reused([two, two]);
+    await controller.resolveTerminal(term);
+    await controller.resolveTerminal(term);
+    expect(controller.sessionKey).toBe("A");
+    expect(picks()).toBe(1);
+  });
+});
+
 describe("TerminalFocusController user-close dismissal", () => {
   function tracked(sessionId: string, closed: string[]) {
     const controller = new TerminalFocusController(

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isCloudSyncEnabled } from "../../src/cloudAccount";
 import { accumulateMonthSpend, LOGIN_CTA_MIN_SESSIONS } from "../../src/monthSpend";
-import { shellQuote } from "../../src/syncOffer";
+import { shellCommand } from "../../src/syncOffer";
 import { buildLoopPanelState } from "../../src/loopPanel/viewModel";
 import { renderApp } from "../../webview/loopPanel/render";
 import { ConversationStore } from "../../src/state";
@@ -89,11 +89,22 @@ describe("accumulateMonthSpend", () => {
   });
 });
 
-describe("shellQuote", () => {
-  it("leaves a simple path bare and quotes spaces", () => {
-    expect(shellQuote("/opt/homebrew/bin/promptconduit")).toBe("/opt/homebrew/bin/promptconduit");
-    expect(shellQuote("promptconduit")).toBe("promptconduit");
-    expect(shellQuote("/Users/a b/promptconduit")).toBe("'/Users/a b/promptconduit'");
+describe("shellCommand", () => {
+  const win = "C:\\Users\\a b\\promptconduit.exe";
+  it.each([
+    ["/bin/zsh", "/opt/homebrew/bin/promptconduit", "/opt/homebrew/bin/promptconduit login"],
+    ["/bin/zsh", "/Users/a b/promptconduit", "'/Users/a b/promptconduit' login"],
+    ["/bin/zsh", "/Users/o'k/promptconduit", "'/Users/o'\\''k/promptconduit' login"],
+    ["C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", win, `& '${win}' login`],
+    ["pwsh.exe", "promptconduit", "promptconduit login"],
+    ["C:\\Windows\\System32\\cmd.exe", win, `"${win}" login`],
+    ["C:\\Program Files\\Git\\bin\\bash.exe", win, `'${win}' login`],
+  ])("in %s runs %s", (shell, bin, expected) => {
+    expect(shellCommand([bin, "login"], shell)).toBe(expected);
+  });
+
+  it("quotes arguments too", () => {
+    expect(shellCommand(["pc", "team", "invite", "a'b@x.co"], "pwsh")).toBe("pc team invite 'a''b@x.co'");
   });
 });
 

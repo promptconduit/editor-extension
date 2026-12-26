@@ -42,12 +42,12 @@ export function median(xs: number[]): number {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
-/** Reduce a prompt group to a point; undefined when it has no priced calls. */
+/** Reduce a prompt group to a point; undefined when it has no calls or one without a known price. */
 export function toPoint(g: PromptGroup): PromptPoint | undefined {
   if (g.kind !== "prompt" || g.requests.length === 0) return undefined;
   const after = new Set(g.afterPromptRequestIds ?? []);
   const calls = g.requests.filter((r) => !after.has(r.request_id));
-  if (calls.length === 0) return undefined;
+  if (calls.length === 0 || calls.some((r) => !r.model_priced)) return undefined;
   // Wake-ups after the prompt ended are shown separately, not in its cost.
   const usd = calls.reduce((a, r) => a + r.cost.total, 0);
   const ctx =

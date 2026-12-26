@@ -26,6 +26,8 @@ export interface LoopCall {
   contextTokens: number;
   /** Tools this call asked for (they run between this call and the next). */
   tools: LoopTool[];
+  /** The rate table has no price for this model, so `usd` is 0 without being free. */
+  unpriced?: boolean;
   /** Ran after the prompt's Stop (a background task woke the agent). */
   afterPrompt?: boolean;
 }
@@ -114,6 +116,7 @@ function toCall(r: CostEvent, after: boolean): LoopCall {
     },
     contextTokens: ctxOf(r.tokens),
     tools: [],
+    ...(r.model_priced ? {} : { unpriced: true }),
     ...(after ? { afterPrompt: true } : {}),
   };
 }

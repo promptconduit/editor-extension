@@ -56,6 +56,35 @@ describe("renderApp", () => {
     expect(html).not.toMatch(/\sstyle="/);
   });
 
+  it("says a prompt is unpriced instead of free", () => {
+    const render = (unpriced: (i: number) => boolean) => {
+      const store = new ConversationStore();
+      let i = 0;
+      for (const l of lines()) {
+        const env = parseEnvelopeV2(l);
+        if (!env) continue;
+        const requests = (env.enrichments.cost as { requests?: Record<string, unknown>[] } | undefined)?.requests ?? [];
+        for (const r of requests) {
+          if (unpriced(i++)) Object.assign(r, { model: "new-model", model_priced: false, usd: {} });
+        }
+        store.recordEnvelope(env);
+        for (const ev of costEventsFrom(env)) store.recordEvent(ev);
+      }
+      store.setPinnedKey(S);
+      return renderApp(buildLoopPanelState(store, { followLatest: false, promptId: "p-blog" }));
+    };
+    const none = render(() => true);
+    expect(none).toContain("The cost of this prompt is unknown");
+    expect(none).toContain("session <b>unpriced</b>");
+    // The cost axis still starts at $0.00.
+    expect(none.replace(/<svg[\s\S]*?<\/svg>/g, "")).not.toMatch(/\$0\.00/);
+    expect(none).toMatch(/class="fg b">unpriced</);
+    expect(none).not.toContain("NaN");
+
+    const some = render((i) => i % 2 === 0);
+    expect(some).toMatch(/At least \$0\.\d\d for this prompt\. \d of its 8 round-trips/);
+  });
+
   it("escapes prompt text", () => {
     const store = storeWithBlog();
     const s = buildLoopPanelState(store, { followLatest: false, promptId: "p-blog" });

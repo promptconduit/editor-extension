@@ -27,6 +27,7 @@ function ms(ts: string | undefined): number {
 
 function row(g: PromptGroup): LoopPromptRow {
   const after = new Set(g.afterPromptRequestIds ?? []);
+  const calls = g.requests.filter((r) => !after.has(r.request_id));
   return {
     id: g.id,
     text: (g.promptText ?? (g.kind === "preamble" ? "(before the first prompt)" : "(prompt not captured)"))
@@ -34,8 +35,9 @@ function row(g: PromptGroup): LoopPromptRow {
       .trim()
       .slice(0, 120),
     ts: g.startedAt ?? g.requests[0]?.ts,
-    usd: g.requests.filter((r) => !after.has(r.request_id)).reduce((a, r) => a + r.cost.total, 0),
-    roundTrips: g.requests.filter((r) => !after.has(r.request_id)).length,
+    usd: calls.reduce((a, r) => a + r.cost.total, 0),
+    unpriced: calls.some((r) => !r.model_priced),
+    roundTrips: calls.length,
     kind: g.taskKind ?? "other",
     live: g.kind === "prompt" && !g.endedAt,
   };
@@ -70,6 +72,7 @@ function sessionOf(v: ConversationView): LoopSession {
     tool: v.tool,
     where,
     totalUsd: v.summary.totals.cost_total,
+    unpriced: v.summary.by_model.some((m) => !m.model_priced),
     prompts: prompts
       .filter((g) => g.kind === "prompt" || g.requests.length > 0)
       .map(row)
