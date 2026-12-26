@@ -77,8 +77,17 @@ jobs:
       # plain description and keywords (scripts/marketplace-manifest.mjs), its own
       # README and a short changelog that links to the full one, and no
       # FEATURES.md. package.json is restored right after packaging.
+      # Tags from before the Marketplace package existed can't build one the
+      # Marketplace accepts, so they go to Open VSX only.
       - name: Package .vsix (VS Code Marketplace)
+        id: marketplace
         run: |
+          for f in scripts/marketplace-manifest.mjs README.marketplace.md CHANGELOG.marketplace.md; do
+            if [ ! -f "$f" ]; then
+              echo "::warning::This tag has no $f, so the VS Code Marketplace is skipped."
+              exit 0
+            fi
+          done
           { grep -vE '^(README|CHANGELOG)\.marketplace\.md$' .vscodeignore; printf '\n.vscodeignore.marketplace\nout/installer.js\nout/cursorTabs.js\nFEATURES.md\nREADME.md\nCHANGELOG.md\n'; } > .vscodeignore.marketplace
           node scripts/marketplace-manifest.mjs
           npx vsce package -o promptconduit-marketplace.vsix --ignoreFile .vscodeignore.marketplace \
@@ -92,6 +101,7 @@ jobs:
             echo "::error::A pipe-to-shell command is in the Marketplace package"; exit 1
           fi
           unzip -p promptconduit-marketplace.vsix extension.vsixmanifest
+          echo "built=true" >> "$GITHUB_OUTPUT"
 
       - name: Publish to Open VSX (Cursor)
         id: ovsx
@@ -99,6 +109,7 @@ jobs:
         run: npx ovsx publish promptconduit.vsix --pat "$OVSX_TOKEN" --skip-duplicate
 
       - name: Publish to VS Code Marketplace (trusted publishing)
+        if: ${{ steps.marketplace.outputs.built == 'true' }}
         run: npx --yes @vscode/vsce@4.1.1 publish --oidc --packagePath promptconduit-marketplace.vsix --skip-duplicate
 
       - name: Warn about skipped registries
