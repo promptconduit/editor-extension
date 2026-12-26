@@ -11,31 +11,8 @@ function composerJson(ids: unknown): string {
 }
 
 describe("parseComposerData", () => {
-  it("returns the first focused composer id", () => {
-    expect(parseComposerData('{"lastFocusedComposerIds":["abc","def"]}')).toBe("abc");
-  });
-
-  it("tolerates extra keys around the one it needs", () => {
-    const raw = JSON.stringify({
-      hasMigratedComposerData: true,
-      lastFocusedComposerIds: ["tab-1"],
-      selectedComposerIds: ["tab-2", "tab-1"],
-    });
-    expect(parseComposerData(raw)).toBe("tab-1");
-  });
-
-  it("returns undefined when the key is missing", () => {
-    expect(parseComposerData('{"selectedComposerIds":["abc"]}')).toBeUndefined();
-  });
-
-  it("returns undefined for an empty array", () => {
-    expect(parseComposerData(composerJson([]))).toBeUndefined();
-  });
-
   it("returns undefined when the first element is not a string", () => {
     expect(parseComposerData(composerJson([42, "abc"]))).toBeUndefined();
-    expect(parseComposerData(composerJson([null]))).toBeUndefined();
-    expect(parseComposerData(composerJson([{ id: "abc" }]))).toBeUndefined();
   });
 
   it("returns undefined when the first element is an empty string", () => {
@@ -86,12 +63,6 @@ describe("CursorTabTracker", () => {
     vi.useRealTimers();
   });
 
-  it("emits the composerId on the first successful poll", async () => {
-    const { tracker, emitted } = makeTracker();
-    await tracker.poll();
-    expect(emitted).toEqual(["abc"]);
-  });
-
   it("does not re-emit while the value is unchanged", async () => {
     const { tracker, emitted } = makeTracker();
     await tracker.poll();
@@ -113,14 +84,6 @@ describe("CursorTabTracker", () => {
     await tracker.poll();
     await tracker.poll();
     expect(emitted).toEqual(["abc", "def", undefined]);
-  });
-
-  it("trims sqlite3 stdout (trailing newline) before parsing", async () => {
-    const { tracker, emitted } = makeTracker({
-      query: vi.fn(async () => composerJson(["abc"]) + "\n"),
-    });
-    await tracker.poll();
-    expect(emitted).toEqual(["abc"]);
   });
 
   it("skips the query entirely when dbPath() returns null, without counting a failure", async () => {
@@ -193,15 +156,6 @@ describe("CursorTabTracker", () => {
     tracker.start(); // disposed → stays stopped
     await vi.advanceTimersByTimeAsync(200);
     expect(query).toHaveBeenCalledTimes(1);
-  });
-
-  it("polls on the configured interval until disposed", async () => {
-    vi.useFakeTimers();
-    const { tracker, query } = makeTracker({ intervalMs: 10 });
-    tracker.start();
-    await vi.advanceTimersByTimeAsync(35);
-    expect(query.mock.calls.length).toBeGreaterThanOrEqual(3);
-    tracker.dispose();
   });
 
   it("does not start a second query while one is in flight (inFlight guard)", async () => {

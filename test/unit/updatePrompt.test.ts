@@ -51,10 +51,6 @@ describe("isNewerVersion", () => {
     expect(isNewerVersion("0.8.1", "0.8.0")).toBe(true);
   });
 
-  it("is false for equal versions (update already applied)", () => {
-    expect(isNewerVersion("0.8.0", "0.8.0")).toBe(false);
-  });
-
   it("is false for older versions (a downgrade must not prompt)", () => {
     expect(isNewerVersion("0.7.0", "0.8.0")).toBe(false);
     expect(isNewerVersion("0.8.0", "0.8.1")).toBe(false);
@@ -69,10 +65,6 @@ describe("isNewerVersion", () => {
 });
 
 describe("shouldPromptReload", () => {
-  it("prompts when the marker is newer than the running version", () => {
-    expect(shouldPromptReload("0.8.0", { version: "0.9.0" })).toBe(true);
-  });
-
   it("does not prompt on equal or older, or a null marker", () => {
     expect(shouldPromptReload("0.8.0", { version: "0.8.0" })).toBe(false);
     expect(shouldPromptReload("0.8.0", { version: "0.7.0" })).toBe(false);

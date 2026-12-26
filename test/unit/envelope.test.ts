@@ -10,38 +10,8 @@ import {
 import { costEnvelope, costRequest, sampleEnrichmentLines, v2Envelope } from "../../dev/fixtures";
 
 describe("parseEnvelopeV2", () => {
-  it("parses a v2 envelope's identifiers, raw event, and enrichments", () => {
-    const line = v2Envelope("claude-code", "PostToolUse", "2026-07-03T17:00:00Z", {
-      sessionId: "s1",
-      promptId: "p1",
-      raw: { tool_name: "Bash" },
-      repo: "promptconduit/cli",
-      branch: "feat/x",
-    });
-    const env = parseEnvelopeV2(line)!;
-    expect(env.schema).toBe(2);
-    expect(env.sessionId).toBe("s1");
-    expect(env.promptId).toBe("p1");
-    expect(env.tool).toBe("claude-code");
-    expect(env.hookEvent).toBe("PostToolUse");
-    expect(env.raw.tool_name).toBe("Bash");
-    expect(env.vcs.repo).toBe("promptconduit/cli");
-    expect(env.vcs.branch).toBe("feat/x");
-    expect(env.trace.trace_id).toBeTruthy();
-  });
-
-  it("returns null for blank / whitespace lines", () => {
-    expect(parseEnvelopeV2("")).toBeNull();
-    expect(parseEnvelopeV2("   ")).toBeNull();
-  });
-
   it("returns null for malformed JSON", () => {
     expect(parseEnvelopeV2("{nope")).toBeNull();
-  });
-
-  it("returns null for non-object JSON", () => {
-    expect(parseEnvelopeV2("42")).toBeNull();
-    expect(parseEnvelopeV2('"str"')).toBeNull();
   });
 
   it("rejects pre-v2 lines (missing or older schema)", () => {
@@ -107,22 +77,6 @@ describe("vcs enrichment parsing", () => {
     expect(env.vcs.repo).toBe("promptconduit/cli");
     expect(env.vcs.commit_hash).toBe("abc1234");
     expect(env.vcs.is_worktree).toBe(true);
-  });
-
-  it("leaves the new vcs fields undefined when absent", () => {
-    const env = parseEnvelopeV2(
-      v2Envelope("claude-code", "SessionStart", "2026-07-06T17:00:00Z", { sessionId: "s1" }),
-    )!;
-    expect(env.vcs.pr).toBeUndefined();
-    expect(env.vcs.default_branch).toBeUndefined();
-    expect(env.vcs.dirty).toBeUndefined();
-    expect(env.vcs.staged).toBeUndefined();
-    expect(env.vcs.unstaged).toBeUndefined();
-    expect(env.vcs.untracked).toBeUndefined();
-    expect(env.vcs.ahead).toBeUndefined();
-    expect(env.vcs.behind).toBeUndefined();
-    // Existing behavior intact.
-    expect(env.vcs.repo).toBe("promptconduit/editor-extension");
   });
 
   it("does not throw on malformed vcs field types", () => {

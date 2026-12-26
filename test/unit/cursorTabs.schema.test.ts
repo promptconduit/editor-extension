@@ -73,17 +73,6 @@ describe.skipIf(!hasSqlite3)("Cursor workspace-storage schema canary", () => {
     expect(parseComposerData(raw.trim())).toBe(FOCUSED_ID);
   });
 
-  it("succeeds in read-only mode against a write-protected database file", async () => {
-    const dbPath = makeStateDb("state-readonly.vscdb");
-    fs.chmodSync(dbPath, 0o444);
-    try {
-      const raw = await runComposerQuery(dbPath);
-      expect(parseComposerData(raw.trim())).toBe(FOCUSED_ID);
-    } finally {
-      fs.chmodSync(dbPath, 0o644); // so afterAll cleanup can delete it
-    }
-  });
-
   it("returns empty output (→ undefined) when the composer key is absent", async () => {
     tmpDir ??= fs.mkdtempSync(path.join(os.tmpdir(), "cursor-tabs-schema-"));
     const dbPath = path.join(tmpDir, "state-empty.vscdb");

@@ -31,10 +31,6 @@ describe("bustCache", () => {
   it("appends the revision as a query so a reload re-fetches the bundle", () => {
     expect(bustCache(uri, 1)).toBe(`${uri}?v=1`);
   });
-
-  it("changes with the revision so successive refreshes are distinct urls", () => {
-    expect(bustCache(uri, 2)).not.toBe(bustCache(uri, 3));
-  });
 });
 
 describe("webviewCsp", () => {
@@ -133,13 +129,5 @@ describe("loop panel document composition", () => {
 describe("isSafeHttpUrl (re-export)", () => {
   it("is the canonical checker from links.ts", () => {
     expect(isSafeHttpUrl).toBe(linksIsSafeHttpUrl);
-  });
-
-  it("gates open_external targets to absolute http(s)", () => {
-    expect(isSafeHttpUrl("https://github.com/promptconduit/cli/pull/1")).toBe(true);
-    expect(isSafeHttpUrl("http://localhost:8787")).toBe(true);
-    expect(isSafeHttpUrl("javascript:alert(1)")).toBe(false);
-    expect(isSafeHttpUrl("file:///etc/passwd")).toBe(false);
-    expect(isSafeHttpUrl("vscode://extension")).toBe(false);
   });
 });

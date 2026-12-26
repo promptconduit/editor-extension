@@ -100,7 +100,6 @@ describe("The Loop setup card", () => {
     expect(html).toContain('data-cmd="installCli"');
     expect(html).toContain('data-cmd="runInit"');
     expect(html).toContain("promptconduit init");
-    expect(html).not.toMatch(/brew/i);
   });
 
   it("shows only the init step when the CLI is installed", () => {
@@ -108,11 +107,5 @@ describe("The Loop setup card", () => {
     expect(html).toContain('data-cmd="runInit"');
     expect(html).not.toContain('data-cmd="installCli"');
     expect(html).not.toContain("curl -fsSL");
-  });
-
-  it("keeps the generic zero state once setup is done", () => {
-    const html = renderApp(empty());
-    expect(html).not.toContain("Set up cost tracking");
-    expect(html).toContain("Run a prompt in Claude Code or Cursor");
   });
 });

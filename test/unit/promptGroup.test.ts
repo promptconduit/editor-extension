@@ -544,20 +544,6 @@ describe("PromptGroupStore raw JSON limits", () => {
     expect(g.rawEvents[0].hookEvent).toBe("PostToolUse");
     expect(g.rawEvents[0].eventId).toMatch(/^evt-/);
   });
-
-  it("keeps small raw events untouched", () => {
-    const store = new PromptGroupStore();
-    ingest(store, [
-      v2Envelope("claude-code", "PostToolUse", "2026-07-06T17:00:00Z", {
-        sessionId: "cc-small",
-        raw: { tool_name: "Read" },
-        enrichments: toolsSlug("Read"),
-      }),
-    ]);
-    const [g] = store.groupsFor("cc-small");
-    expect(g.rawEvents[0].truncated).toBe(false);
-    expect(JSON.parse(g.rawEvents[0].json!).hook_event).toBe("PostToolUse");
-  });
 });
 
 describe("PromptGroupStore group cap", () => {

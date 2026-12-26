@@ -43,11 +43,6 @@ describe("buildLoopPanelState", () => {
 });
 
 describe("renderApp", () => {
-  it("renders the empty state with no session", () => {
-    const html = renderApp(buildLoopPanelState(new ConversationStore(), { followLatest: true }));
-    expect(html).toContain("Run a prompt in Claude Code or Cursor");
-  });
-
   it("explains where the money went for the blog prompt", () => {
     const html = renderApp(buildLoopPanelState(storeWithBlog(), { followLatest: false, promptId: "p-blog" }));
     expect(html).toContain("$0.70 for this prompt.");

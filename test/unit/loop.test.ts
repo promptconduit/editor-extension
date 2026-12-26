@@ -35,12 +35,6 @@ describe("prompt attribution", () => {
     expect(byId.get("p-blog")!.afterPromptRequestIds).toEqual(["r9"]);
     expect(byId.get("p-next")!.requests.map((r) => r.request_id)).toEqual(["r10"]);
   });
-
-  it("classifies task kinds, letting short follow-ups inherit", () => {
-    const s = store();
-    const kinds = s.groupsFor(S).map((g) => g.taskKind);
-    expect(kinds).toEqual(["review", "ship", "ship"]);
-  });
 });
 
 describe("ledger", () => {

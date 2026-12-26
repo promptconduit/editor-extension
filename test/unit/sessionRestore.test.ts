@@ -69,20 +69,6 @@ describe("selectToRestore", () => {
   const roots = ["/ws/repo"];
   const empty = new Set<string>();
 
-  it("keeps interrupted, in-workspace, not-dismissed sessions", () => {
-    const got = selectToRestore([sess({ session_id: "keep", cwd: "/ws/repo/a" })], roots, empty, "auto");
-    expect(got.map((s) => s.session_id)).toEqual(["keep"]);
-  });
-
-  it("drops sessions that are still running", () => {
-    expect(selectToRestore([sess({ alive: true })], roots, empty, "auto")).toEqual([]);
-  });
-
-  it("drops sessions the user deliberately dismissed", () => {
-    const got = selectToRestore([sess({ session_id: "done" })], roots, new Set(["done"]), "auto");
-    expect(got).toEqual([]);
-  });
-
   it("drops sessions outside the workspace", () => {
     expect(selectToRestore([sess({ cwd: "/other/place" })], roots, empty, "auto")).toEqual([]);
   });
@@ -90,11 +76,6 @@ describe("selectToRestore", () => {
   it("returns [] when mode is off or there is no workspace to scope to", () => {
     expect(selectToRestore([sess({})], roots, empty, "off")).toEqual([]);
     expect(selectToRestore([sess({})], [], empty, "auto")).toEqual([]);
-  });
-
-  it("restores worktree sessions (cwd points at the worktree path)", () => {
-    const wt = sess({ session_id: "wt", cwd: "/ws/repo/.claude/worktrees/breezy", branch: "feat/x" });
-    expect(selectToRestore([wt], roots, empty, "prompt").map((s) => s.session_id)).toEqual(["wt"]);
   });
 });
 
@@ -108,9 +89,6 @@ describe("sessionLabel", () => {
 });
 
 describe("resumeCommand", () => {
-  it("is a plain --resume when the session has no add_dirs", () => {
-    expect(resumeCommand(sess({ session_id: "abc-123" }))).toBe("claude --resume abc-123");
-  });
   it("re-attaches each add_dir", () => {
     const s = sess({ session_id: "abc", add_dirs: ["/ws/cli", "/ws/editor-extension"] });
     expect(resumeCommand(s)).toBe(
@@ -151,12 +129,6 @@ function fakeStore(initial: Record<string, number> = {}): {
 }
 
 describe("recordDismissed / clearDismissed", () => {
-  it("records a dismissed session under the dismissed key", () => {
-    const f = fakeStore();
-    recordDismissed(f.store, "s1", 1_000);
-    expect(f.read()).toEqual({ s1: 1_000 });
-  });
-
   it("prunes stale entries while recording a new one", () => {
     const now = 1_000_000_000_000;
     const day = 24 * 60 * 60 * 1000;

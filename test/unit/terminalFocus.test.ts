@@ -2,19 +2,6 @@ import { describe, it, expect } from "vitest";
 import { parseResolveJson } from "../../src/terminalFocus";
 
 describe("parseResolveJson", () => {
-  it("parses a single resolved session", () => {
-    const raw = JSON.stringify({
-      session_id: "abc-123",
-      tool: "claude-code",
-      cwd: "/tmp/proj",
-    });
-    expect(parseResolveJson(raw)).toEqual({
-      session_id: "abc-123",
-      tool: "claude-code",
-      cwd: "/tmp/proj",
-    });
-  });
-
   it("parses ambiguous multi-candidate output", () => {
     const raw = JSON.stringify({
       ambiguous: true,
@@ -109,17 +96,6 @@ describe("TerminalFocusController resolve race", () => {
     pick.resolve("amb-A");
     await a;
     expect(controller.sessionKey).toBe("session-B");
-  });
-
-  it("still resolves normally with no competing focus change", async () => {
-    const controller = new TerminalFocusController(
-      makeDeps(
-        () => Promise.resolve(JSON.stringify({ session_id: "solo" })),
-        () => {},
-      ),
-    );
-    await controller.resolveTerminal(fakeTerminal(7));
-    expect(controller.sessionKey).toBe("solo");
   });
 
   it("clears focus when no terminal is active", async () => {

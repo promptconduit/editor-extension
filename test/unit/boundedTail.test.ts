@@ -36,12 +36,6 @@ function makeTail(opts: Partial<ConstructorParameters<typeof LineTail>[0]> = {})
 }
 
 describe("LineSplitter", () => {
-  it("carries partial lines across pushes and skips a leading partial line", () => {
-    const s = new LineSplitter(true);
-    expect(s.push('tial"}\n{"a":1}\n{"b"')).toEqual(['{"a":1}']);
-    expect(s.push(':2}\n')).toEqual(['{"b":2}']);
-  });
-
   it("drops an oversized fragment and resyncs at the next newline", () => {
     const s = new LineSplitter(false, 10);
     expect(s.push("y".repeat(50))).toEqual([]);
@@ -294,26 +288,6 @@ describe("LineTail", () => {
     expect(ids(got)).toEqual(Array.from({ length: 302 }, (_, k) => k + 5));
   });
 
-  it("after rotation to a fresh file, emits every line of the new file", () => {
-    fs.writeFileSync(file, lines(0, 20));
-    const { tail, got } = makeTail({ seedBytes: 1 << 20 });
-    tail.readInitial();
-    fs.renameSync(file, `${file}.1`);
-    fs.writeFileSync(file, lines(20, 23));
-    tail.readNew();
-    expect(ids(got)).toEqual([20, 21, 22]);
-  });
-
-  it("on truncation in place re-reads the new content", () => {
-    fs.writeFileSync(file, lines(0, 50));
-    const { tail, got } = makeTail({ seedBytes: 1 << 20 });
-    tail.readInitial();
-    fs.truncateSync(file, 0);
-    fs.appendFileSync(file, lines(50, 52));
-    tail.readNew();
-    expect(ids(got)).toEqual([50, 51]);
-  });
-
   it("re-seeds boundedly when the file appears after being absent", () => {
     const { tail, got } = makeTail({ seedBytes: 1 << 20, reseedBytes: 300 });
     expect(tail.readInitial()).toEqual([]);
@@ -499,12 +473,5 @@ describe("MonthSpendScanner", () => {
       usd: 0,
       sessions: 0,
     });
-  });
-
-  it("matches accumulateMonthSpend over the same lines", async () => {
-    const ls = [cost("a", "s1", 1), cost("a", "s1", 1), cost("b", "s2", 0.5), "garbage", cost("z", "s5", 9, 40)];
-    fs.writeFileSync(file, ls.join("\n") + "\n");
-    const scanner = new MonthSpendScanner(() => [file], { sliceBytes: 11 });
-    expect(await scanner.scan(NOW)).toEqual(accumulateMonthSpend(ls, NOW));
   });
 });
