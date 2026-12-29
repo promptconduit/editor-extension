@@ -142,9 +142,7 @@ export class LoopPanel {
         if (isSafeHttpUrl(msg.url)) await vscode.env.openExternal(vscode.Uri.parse(msg.url));
         break;
       case "command":
-        if (msg.id === "refresh") {
-          this.refresh();
-        } else if (msg.id === "followLatest") {
+        if (msg.id === "followLatest") {
           this.selection = { followLatest: true };
           this.push(this.getState(this.selection));
         } else if (COMMAND_MAP[msg.id]) {

@@ -4,7 +4,7 @@
 // blocked by the webview CSP, so all geometry is SVG attributes and all color
 // is classes.
 
-import type { Advice, LoopCall, LoopLedger } from "../../src/loop/ledger";
+import { tokensK, type Advice, type LoopCall, type LoopLedger } from "../../src/loop/ledger";
 import type { HistoryView } from "../../src/loop/history";
 import type { LoopPanelState, LoopSession } from "../../src/loopPanel/protocol";
 import { TASK_KIND_LABEL } from "../../src/loop/taskKind";
@@ -17,11 +17,6 @@ export function esc(s: string): string {
 const usd = (n: number, d = 2) => "$" + n.toFixed(d);
 /** A cost that leaves out calls without a known price: "$0.12+", or "unpriced" when that is all of them. */
 const usdOr = (n: number, unpriced: boolean, d = 2) => (!unpriced ? usd(n, d) : n > 0 ? `${usd(n, d)}+` : "unpriced");
-export function k(n: number): string {
-  if (n >= 1_000_000) return (n / 1_000_000).toFixed(2) + "M";
-  if (n >= 1000) return Math.round(n / 1000) + "K";
-  return String(Math.round(n));
-}
 const int = (n: number) => Math.round(n).toLocaleString("en-US");
 const ms = (ts?: string) => (ts ? Date.parse(ts) : NaN);
 function clock(ts?: string): string {
@@ -174,8 +169,8 @@ function renderHeader(s: LoopPanelState, sess: LoopSession): string {
       : `${usd(tot)} for this prompt. Most of it was new work, not re-reading.`;
   const lede =
     inPrompt.length <= 1
-      ? `One round-trip to the model, reading ~${k(L.avgContext)} tokens.`
-      : `The model made ${inPrompt.length} round-trips. On each one it read the <span class="r">same ~${k(L.avgContext)} tokens of history</span> again${noPrice ? "" : `, which cost <b class="num">${usdOr(reread, unpriced.length > 0)}</b> in total`}. Everything new, including tool output and <span class="o">what the model wrote</span>, came to ${int(newTok)} tokens${noPrice ? "" : ` and <b class="num">${usdOr(fresh, unpriced.length > 0)}</b>`}. Tools cost nothing themselves. Each one costs a round-trip.`;
+      ? `One round-trip to the model, reading ~${tokensK(L.avgContext)} tokens.`
+      : `The model made ${inPrompt.length} round-trips. On each one it read the <span class="r">same ~${tokensK(L.avgContext)} tokens of history</span> again${noPrice ? "" : `, which cost <b class="num">${usdOr(reread, unpriced.length > 0)}</b> in total`}. Everything new, including tool output and <span class="o">what the model wrote</span>, came to ${int(newTok)} tokens${noPrice ? "" : ` and <b class="num">${usdOr(fresh, unpriced.length > 0)}</b>`}. Tools cost nothing themselves. Each one costs a round-trip.`;
   return `${open}
     <div class="eyebrow">The Loop ·${esc(TASK_KIND_LABEL[L.taskKind])} task${live ? ' · <span class="live">● running</span>' : ""}</div>
     ${picker}
@@ -187,13 +182,7 @@ function renderHeader(s: LoopPanelState, sess: LoopSession): string {
 
 // ---- the loop chart -------------------------------------------------------------
 
-export interface LoopGeometry {
-  width: number;
-  height: number;
-}
-
-/** The loop strip as SVG. Columns carry data-* so main.ts can animate them. */
-export function loopSvg(L: LoopLedger): { svg: string; geo: LoopGeometry } {
+export function loopSvg(L: LoopLedger): { svg: string } {
   const calls = L.calls;
   const nIn = calls.filter((c) => !c.afterPrompt).length;
   const colW = 34, gap = 62, bigGap = 100, wakeGap = 96, left = 56, top = 34, H = 180;
@@ -215,7 +204,7 @@ export function loopSvg(L: LoopLedger): { svg: string; geo: LoopGeometry } {
   const ticks = niceTicks(maxCtx, 4);
   for (const v of ticks) {
     out.push(`<line ${attr({ x1: left, x2: W - 8, y1: yC(v), y2: yC(v) })} class="s-line"/>`);
-    out.push(`<text ${attr({ x: left - 6, y: yC(v) + 4, "text-anchor": "end", "font-size": 10 })}>${v ? k(v) : "0"}</text>`);
+    out.push(`<text ${attr({ x: left - 6, y: yC(v) + 4, "text-anchor": "end", "font-size": 10 })}>${v ? tokensK(v) : "0"}</text>`);
   }
   out.push(`<text ${attr({ x: 4, y: top - 16, "font-size": 10 })}>tokens read</text>`);
   for (const v of niceTicks(maxUsd, 3)) {
@@ -241,7 +230,7 @@ export function loopSvg(L: LoopLedger): { svg: string; geo: LoopGeometry } {
     out.push(`<rect class="f-write ex" ${attr({ x: x0, y: yR - wH, width: colW, height: wH })}/>`);
     out.push(`<rect class="f-out ex" ${attr({ x: x0 + colW * 0.2, y: yR - wH - oH - 1, width: colW * 0.6, height: oH, rx: 1 })}/>`);
     out.push(`<rect class="f-accent scan" ${attr({ x: x0, y: base, width: colW, height: 0 })} opacity="0.35"/>`);
-    out.push(`<text ${attr({ x: x0 + colW / 2, y: yR - wH - oH - 7, "text-anchor": "middle", "font-size": 10 })}${c.afterPrompt ? ' class="warn"' : ""}>${k(c.contextTokens)}</text>`);
+    out.push(`<text ${attr({ x: x0 + colW / 2, y: yR - wH - oH - 7, "text-anchor": "middle", "font-size": 10 })}${c.afterPrompt ? ' class="warn"' : ""}>${tokensK(c.contextTokens)}</text>`);
     out.push(`<text ${attr({ x: x0 + colW / 2, y: base + 14, "text-anchor": "middle", "font-size": 10 })}>#${i + 1}</text>`);
     out.push(`<text ${attr({ x: x0 + colW / 2, y: base + 27, "text-anchor": "middle", "font-size": 9 })}>${clock(c.ts)}</text>`);
     let yb = costTop + costH;
@@ -284,7 +273,6 @@ export function loopSvg(L: LoopLedger): { svg: string; geo: LoopGeometry } {
   });
   return {
     svg: `<svg id="loop" viewBox="0 0 ${W} ${VH}" width="${W}" height="${VH}" role="img" aria-label="Model round-trips for this prompt">${out.join("")}</svg>`,
-    geo: { width: W, height: VH },
   };
 }
 
@@ -324,7 +312,7 @@ function renderLoop(L: LoopLedger, advice: Advice[], subs?: LoopPanelState["suba
   const unpriced = inPrompt.some((c) => c.unpriced);
   if (inPrompt.length > 1 && !unpriced) {
     notes.push(
-      `<div class="note reread"><span class="k">${usd(reread)}</span><p><strong>Re-reading ~${k(L.avgContext)} tokens, ${inPrompt.length} times.</strong> About <strong>${usd(reread / inPrompt.length, 3)}</strong> per round-trip, whatever the step does. A status check costs the same as writing code.</p></div>`,
+      `<div class="note reread"><span class="k">${usd(reread)}</span><p><strong>Re-reading ~${tokensK(L.avgContext)} tokens, ${inPrompt.length} times.</strong> About <strong>${usd(reread / inPrompt.length, 3)}</strong> per round-trip, whatever the step does. A status check costs the same as writing code.</p></div>`,
     );
   }
   for (const a of advice.filter((x) => x.kind === "note")) {
@@ -363,7 +351,7 @@ function renderWhatIf(L: LoopLedger, advice: (Advice & { guideUrl?: string })[])
       const w = max > 0 ? (v / max) * 1000 : 0;
       const bar = `<svg viewBox="0 0 1000 7" preserveAspectRatio="none"><rect class="f-chip" width="1000" height="7" rx="3"/><rect class="${a ? (a.deltaUsd < 0 ? "f-accent" : "f-warn") : "f-read"}" width="${w.toFixed(1)}" height="7" rx="3"/></svg>`;
       if (!a) {
-        return `<div class="wi base"><div class="lab">As it ran<small>${L.roundTrips} round-trips at ~${k(L.avgContext)} context.</small></div><div class="amt">${usd(v)}</div>${bar}</div>`;
+        return `<div class="wi base"><div class="lab">As it ran<small>${L.roundTrips} round-trips at ~${tokensK(L.avgContext)} context.</small></div><div class="amt">${usd(v)}</div>${bar}</div>`;
       }
       const d = a.deltaUsd;
       return `<div class="wi"><div class="lab">${esc(a.title)}<span class="delta ${d < 0 ? "save" : "more"}">${d < 0 ? "−" : "+"}${usd(Math.abs(d))}</span><small>${esc(a.detail)}${guide(a)}</small></div><div class="amt">${usd(v)}</div>${bar}</div>`;
@@ -403,8 +391,8 @@ function renderHistory(L: LoopLedger, h?: HistoryView): string {
   const stats = [
     [usd(me.usd), usd(h.medianUsd), "cost · this run vs your median"],
     [String(me.roundTrips), String(h.medianRoundTrips), "round-trips · this vs median"],
-    [k(me.avgContext), k(h.medianContext), "context per round-trip · this vs median"],
-    ...(c ? [[usd(c.usd), `${c.roundTrips} call${c.roundTrips === 1 ? "" : "s"} · ${k(c.avgContext)}`, `your cheapest: “${esc(c.text.slice(0, 28))}”, ${esc(when(c.ts))}`]] : []),
+    [tokensK(me.avgContext), tokensK(h.medianContext), "context per round-trip · this vs median"],
+    ...(c ? [[usd(c.usd), `${c.roundTrips} call${c.roundTrips === 1 ? "" : "s"} · ${tokensK(c.avgContext)}`, `your cheapest: “${esc(c.text.slice(0, 28))}”, ${esc(when(c.ts))}`]] : []),
   ]
     .map(([a, b, l]) => `<div class="stat"><span class="v">${a}<span>${b}</span></span><span class="l">${l}</span></div>`)
     .join("");
@@ -429,7 +417,7 @@ function scatterSvg(h: HistoryView): string {
     out.push(`<text ${attr({ x: l - 6, y: Y(v) + 4, "text-anchor": "end", "font-size": 10 })}>${usd(v)}</text>`);
   }
   for (const v of niceTicks(maxX, 4)) {
-    out.push(`<text ${attr({ x: X(v), y: H - 18, "text-anchor": "middle", "font-size": 10 })}>${v ? k(v) : "0"}</text>`);
+    out.push(`<text ${attr({ x: X(v), y: H - 18, "text-anchor": "middle", "font-size": 10 })}>${v ? tokensK(v) : "0"}</text>`);
   }
   out.push(`<text ${attr({ x: W - r, y: H - 3, "text-anchor": "end", "font-size": 10 })}>context per round-trip →</text>`);
   out.push(`<text ${attr({ x: l, y: t - 4, "font-size": 10 })}>cost per round-trip</text>`);
@@ -440,7 +428,7 @@ function scatterSvg(h: HistoryView): string {
       const cx = X(p.avgContext);
       const cy = Y(p.usd / Math.max(1, p.roundTrips));
       const rr = 3 + Math.sqrt(p.roundTrips) * 1.4;
-      const tip = `${p.text || "(no text)"}\n${when(p.ts)}\n${usd(p.usd)} · ${p.roundTrips} round-trips · ${k(p.avgContext)} context`;
+      const tip = `${p.text || "(no text)"}\n${when(p.ts)}\n${usd(p.usd)} · ${p.roundTrips} round-trips · ${tokensK(p.avgContext)} context`;
       out.push(
         `<circle ${attr({ cx, cy, r: rr })} class="${p.current ? "f-accent" : "f-read"}" data-tip="${esc(tip)}"${p.current ? ' stroke="currentColor"' : ""}/>`,
       );
@@ -475,7 +463,7 @@ function renderGrowth(sess: LoopSession, selected?: string): string {
   const out: string[] = [];
   for (const v of niceTicks(maxC, 4)) {
     out.push(`<line ${attr({ x1: l, x2: W - r, y1: Y(v), y2: Y(v) })} class="s-line"/>`);
-    out.push(`<text ${attr({ x: l - 6, y: Y(v) + 4, "text-anchor": "end", "font-size": 10 })}>${v ? k(v) : "0"}</text>`);
+    out.push(`<text ${attr({ x: l - 6, y: Y(v) + 4, "text-anchor": "end", "font-size": 10 })}>${v ? tokensK(v) : "0"}</text>`);
   }
   let lastDay = "";
   let lastX = -99;
@@ -494,7 +482,7 @@ function renderGrowth(sess: LoopSession, selected?: string): string {
   for (let i = 1; i < n; i++) {
     if (g[i][1] < g[i - 1][1] * 0.6 && g[i - 1][1] > 50_000) {
       out.push(`<circle ${attr({ cx: X(i), cy: Y(g[i][1]), r: 4 })} class="f-accent"/>`);
-      out.push(`<text ${attr({ x: X(i) + 7, y: Y(g[i][1]) + 15, "font-size": 10 })} class="fg">${k(g[i - 1][1])} → ${k(g[i][1])} (compacted or cleared)</text>`);
+      out.push(`<text ${attr({ x: X(i) + 7, y: Y(g[i][1]) + 15, "font-size": 10 })} class="fg">${tokensK(g[i - 1][1])} → ${tokensK(g[i][1])} (compacted or cleared)</text>`);
     }
   }
   // highlight the selected prompt's calls
@@ -517,7 +505,7 @@ function renderGrowth(sess: LoopSession, selected?: string): string {
   const pct = (v: number) => (T > 0 ? Math.round((v / T) * 100) : 0);
   const split = `<svg viewBox="0 0 1000 12" preserveAspectRatio="none"><rect class="f-read" x="0" width="${((Rd / T) * 1000).toFixed(1)}" height="12"/><rect class="f-write" x="${((Rd / T) * 1000).toFixed(1)}" width="${((Wr / T) * 1000).toFixed(1)}" height="12"/><rect class="f-out" x="${(((Rd + Wr) / T) * 1000).toFixed(1)}" width="${((Ou / T) * 1000).toFixed(1)}" height="12"/></svg>`;
   return `<section aria-labelledby="h-sess">
-    <div class="sec-head"><h2 id="h-sess">How this session got to ${k(g[n - 1][1])} tokens</h2><span class="eyebrow">${n} calls · ${usdOr(T, sess.unpriced)}</span></div>
+    <div class="sec-head"><h2 id="h-sess">How this session got to ${tokensK(g[n - 1][1])} tokens</h2><span class="eyebrow">${n} calls · ${usdOr(T, sess.unpriced)}</span></div>
     <p class="muted">Context size on every model call in this session. Everything you add stays in the history, and every later call reads it again.</p>
     <div class="stage"><div class="scroll"><svg id="growth" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Context size across the session">${out.join("")}</svg></div></div>
     ${T === 0 ? "" : `<div class="split">${split}</div>

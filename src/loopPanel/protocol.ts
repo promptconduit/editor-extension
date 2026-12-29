@@ -48,7 +48,6 @@ export interface SyncOffer {
 }
 
 export interface LoopPanelState {
-  revision: number;
   focusSource: FocusSource;
   session?: LoopSession;
   selectedPromptId?: string;
@@ -86,14 +85,11 @@ export interface AgentHint {
   questions: string[];
 }
 
-export type HostMessage =
-  | { type: "state"; state: LoopPanelState }
-  | { type: "visibility"; visible: boolean };
+export type HostMessage = { type: "state"; state: LoopPanelState };
 
 export type WebviewCommand =
   | "pinSession"
   | "followActive"
-  | "refresh"
   | "login"
   | "dismissLogin"
   | "followLatest"

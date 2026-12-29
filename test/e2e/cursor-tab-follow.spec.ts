@@ -3,6 +3,7 @@ import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import { webviewWithText } from "../capture/harness";
 
 // End-to-end test of Cursor agent-tab following (session-focus-follow): the
 // CursorTabTracker polls the WORKSPACE storage SQLite DB
@@ -17,30 +18,6 @@ import * as path from "path";
 // signal (not recency) drives the switch. We write the composer row into the
 // hash dir Cursor itself creates; the tracker treats a missing DB as "not
 // yet", so the next 2s poll picks up whatever we write.
-
-// Find the webview whose inner frame contains `text`. Multiple PromptConduit
-// surfaces render webviews in the workbench, so selecting by DOM order
-// (`.first()`) is fragile. Scan by content instead so each spec targets its own.
-async function webviewWithText(win: Page, text: string, timeoutMs: number) {
-  const deadline = Date.now() + timeoutMs;
-  let lastErr: unknown;
-  while (Date.now() < deadline) {
-    const outers = win.locator("iframe.webview");
-    const count = await outers.count();
-    for (let i = 0; i < count; i++) {
-      try {
-        const frame = outers.nth(i).contentFrame().locator("iframe").first().contentFrame();
-        if ((await frame.getByText(text).count()) > 0) {
-          return frame;
-        }
-      } catch (e) {
-        lastErr = e; // frame not ready yet; keep scanning
-      }
-    }
-    await win.waitForTimeout(500);
-  }
-  throw new Error(`No webview containing "${text}" found within ${timeoutMs}ms${lastErr ? ` (last: ${lastErr})` : ""}`);
-}
 
 const CURSOR_BIN = process.env.CURSOR_BIN; // extracted Cursor Electron binary
 const EXT_DEV_PATH = process.env.EXT_DEV_PATH ?? process.cwd(); // repo root (has out/)

@@ -2,8 +2,8 @@ import * as fs from "fs";
 import * as path from "path";
 
 // Common install locations to probe when the CLI isn't on PATH or
-// configured explicitly. Used by session restore (`promptconduit sessions`);
-// the cost feed no longer needs a binary — it reads events.jsonl directly.
+// configured explicitly. Only the CLI-backed features (such as session restore)
+// need a binary; the cost feed reads events.jsonl directly.
 const FALLBACK_BINARY_PATHS = [
   "/opt/homebrew/bin/promptconduit",
   "/usr/local/bin/promptconduit",

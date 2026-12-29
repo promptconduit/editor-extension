@@ -12,8 +12,6 @@ import type { SetupState } from "../setup";
 const MAX_PROMPTS = 60;
 const MAX_GROWTH = 2000;
 
-let revision = 0;
-
 export interface LoopSelection {
   /** A prompt the user picked; ignored when followLatest is on. */
   promptId?: string;
@@ -112,9 +110,7 @@ export function buildLoopPanelState(
   syncOffer?: LoopPanelState["syncOffer"],
   extras: LoopExtras = {},
 ): LoopPanelState {
-  revision += 1;
   const base: LoopPanelState = {
-    revision,
     focusSource: store.focusSource,
     followLatest: sel.followLatest,
     advice: [],

@@ -14,7 +14,7 @@
 // with no matching prompt opens an "uncaptured" group — a genuine orphan when
 // no beforeSubmitPrompt/UserPromptSubmit was captured for that turn.
 
-import { EnvelopeV2, subagentFrom, toolsFrom } from "./envelope";
+import { EnvelopeV2, obj, parseTs, str, subagentFrom, toolsFrom } from "./envelope";
 import { CostEvent, Tokens } from "./types";
 import { asTaskKind, classifyTask, type TaskKind } from "./loop/taskKind";
 
@@ -140,22 +140,8 @@ function toolUseIdsOf(env: EnvelopeV2, n: number): string[] {
   return out;
 }
 
-function str(v: unknown): string {
-  return typeof v === "string" ? v : "";
-}
-
 function numOpt(v: unknown): number | undefined {
   return typeof v === "number" && Number.isFinite(v) ? v : undefined;
-}
-
-function obj(v: unknown): Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
-}
-
-function parseTs(ts: string | undefined): number {
-  if (!ts) return NaN;
-  const ms = Date.parse(ts);
-  return Number.isNaN(ms) ? NaN : ms;
 }
 
 // Per-conversation correlation state.
@@ -168,7 +154,6 @@ interface Conversation {
   lastClosedId?: string;
   seen: Set<string>;
   seenOrder: string[];
-  dropped: number;
 }
 
 /** The conversation key of an envelope: conversation_id, else session id. */
@@ -258,17 +243,12 @@ export class PromptGroupStore {
     return out;
   }
 
-  /** How many groups were evicted past the per-conversation cap. */
-  droppedFor(conversationKey: string): number {
-    return this.convs.get(conversationKey)?.dropped ?? 0;
-  }
-
   // ---- internals ----
 
   private ensure(key: string): Conversation {
     let conv = this.convs.get(key);
     if (!conv) {
-      conv = { key, order: [], byId: new Map(), seen: new Set(), seenOrder: [], dropped: 0 };
+      conv = { key, order: [], byId: new Map(), seen: new Set(), seenOrder: [] };
       this.convs.set(key, conv);
     }
     return conv;
@@ -306,7 +286,6 @@ export class PromptGroupStore {
       const oldId = conv.order.shift()!;
       const old = conv.byId.get(oldId);
       conv.byId.delete(oldId);
-      conv.dropped += 1;
       if (old) {
         for (const re of old.rawEvents) {
           if (re.json !== undefined) {

@@ -6,11 +6,12 @@
 // An old CLI (no `mcp status`) or no CLI at all hides the hint: we never offer
 // a button that can't work.
 
-import { execFile } from "child_process";
 import * as vscode from "vscode";
 import { readCloudSyncEnabled } from "./cloudAccount";
 import { shellCommand } from "./syncOffer";
 import type { AgentHint } from "./loopPanel/protocol";
+import { PollingController } from "./pollingController";
+import { runCli } from "./runCli";
 
 const DISMISS_KEY = "promptconduit.agentHint.dismissed";
 const REFRESH_MS = 5 * 60_000;
@@ -111,28 +112,15 @@ export function agentTooltipLine(hint: AgentHint | undefined): string | undefine
     : `Your agent can answer cost questions: open the breakdown to register PromptConduit's MCP server with ${hint.label}.`;
 }
 
-function runCli(bin: string, args: string[], timeout: number): Promise<{ stdout: string; stderr: string }> {
-  return new Promise((resolve, reject) => {
-    execFile(bin, args, { timeout, maxBuffer: 1024 * 1024 }, (err, stdout, stderr) => {
-      if (err) {
-        reject(Object.assign(err, { stdout, stderr }));
-        return;
-      }
-      resolve({ stdout, stderr });
-    });
-  });
-}
-
-export class AgentHintController {
+export class AgentHintController extends PollingController {
   private hint: AgentHint | undefined;
-  private onChange: (() => void) | undefined;
-  private timer: NodeJS.Timeout | undefined;
   private readonly hostTool: string;
 
   constructor(
     private readonly context: vscode.ExtensionContext,
     private readonly resolveCli: () => string | null,
   ) {
+    super(REFRESH_MS);
     this.hostTool = hostMcpTool(vscode.env.appName);
   }
 
@@ -140,26 +128,9 @@ export class AgentHintController {
     return this.hint;
   }
 
-  setOnChange(fn: () => void): void {
-    this.onChange = fn;
-  }
-
-  start(): void {
-    void this.refresh();
-    this.timer = setInterval(() => {
-      void this.refresh();
-    }, REFRESH_MS);
-  }
-
   dismiss(): void {
     void this.context.globalState.update(DISMISS_KEY, true);
     this.set(undefined);
-  }
-
-  dispose(): void {
-    if (this.timer) {
-      clearInterval(this.timer);
-    }
   }
 
   async refresh(): Promise<void> {

@@ -6,7 +6,9 @@
 //
 // An old CLI (no `cost blocks`) or no CLI at all hides the line.
 
-import { execFile } from "child_process";
+import { usd } from "./loop/ledger";
+import { PollingController } from "./pollingController";
+import { runCli } from "./runCli";
 
 const REFRESH_MS = 2 * 60_000;
 
@@ -67,10 +69,6 @@ export function parseBlocksReport(raw: string): BlocksReport | undefined {
   };
 }
 
-function usd(v: number): string {
-  return `$${v.toFixed(2)}`;
-}
-
 /** "16:40" when it's today, else "Tue 16:40", in local time. */
 export function clock(iso: string, now: Date): string {
   const t = new Date(iso);
@@ -124,46 +122,17 @@ export function planForecastLines(r: BlocksReport | undefined, now: Date): strin
   return lines;
 }
 
-function runCli(bin: string, args: string[], timeout: number): Promise<string> {
-  return new Promise((resolve, reject) => {
-    execFile(bin, args, { timeout, maxBuffer: 4 * 1024 * 1024 }, (err, stdout) => {
-      if (err) {
-        reject(err);
-        return;
-      }
-      resolve(stdout);
-    });
-  });
-}
-
 /** Polls `cost blocks --json` and keeps the latest report. */
-export class PlanForecastController {
+export class PlanForecastController extends PollingController {
   private report: BlocksReport | undefined;
-  private onChange: (() => void) | undefined;
-  private timer: NodeJS.Timeout | undefined;
   private running = false;
 
-  constructor(private readonly resolveCli: () => string | null) {}
+  constructor(private readonly resolveCli: () => string | null) {
+    super(REFRESH_MS);
+  }
 
   current(): BlocksReport | undefined {
     return this.report;
-  }
-
-  setOnChange(fn: () => void): void {
-    this.onChange = fn;
-  }
-
-  start(): void {
-    void this.refresh();
-    this.timer = setInterval(() => {
-      void this.refresh();
-    }, REFRESH_MS);
-  }
-
-  dispose(): void {
-    if (this.timer) {
-      clearInterval(this.timer);
-    }
   }
 
   async refresh(): Promise<void> {
@@ -177,7 +146,8 @@ export class PlanForecastController {
       if (bin) {
         try {
           // The first run on a large log scans it once; later runs read only new bytes.
-          next = parseBlocksReport(await runCli(bin, ["cost", "blocks", "--json"], 60_000));
+          const { stdout } = await runCli(bin, ["cost", "blocks", "--json"], 60_000);
+          next = parseBlocksReport(stdout);
         } catch {
           next = undefined; // an old CLI without `cost blocks`: hide the line
         }

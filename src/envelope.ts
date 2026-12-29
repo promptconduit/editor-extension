@@ -154,7 +154,7 @@ export interface EnvelopeV2 {
   enrichments: Record<string, unknown>;
 }
 
-function str(v: unknown): string {
+export function str(v: unknown): string {
   return typeof v === "string" ? v : "";
 }
 
@@ -162,8 +162,13 @@ function num(v: unknown, fallback = 0): number {
   return typeof v === "number" && Number.isFinite(v) ? v : fallback;
 }
 
-function obj(v: unknown): Record<string, unknown> {
+export function obj(v: unknown): Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+}
+
+/** Parse an ISO timestamp to epoch ms; NaN when absent or unparseable. */
+export function parseTs(ts: string | undefined): number {
+  return ts ? Date.parse(ts) : NaN;
 }
 
 /**

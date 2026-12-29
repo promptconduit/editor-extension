@@ -1,16 +1,10 @@
-import * as path from "path";
-import { dataDir } from "./dataDir";
-import { closedLogFiles } from "./eventPaths";
+import { closedLogFiles, eventsJsonlPath } from "./eventPaths";
 import { LineTail, readTailLines, SliceOptions } from "./boundedTail";
 
-// Raw line tail of the local event log. Unlike the per-panel TailReader (which
-// only ever keeps the last ~200 lines for the live telemetry feed), this reads a
-// BOUNDED FULL HISTORY once on startup so the coaching tab can build real trends
-// offline, then tails appended bytes for live updates. It emits raw JSONL lines;
-// the caller parses them (coaching/derive.ts). Rotation/truncation safe, and
-// every read is bounded and sliced (see boundedTail.ts).
-
-const EVENTS_FILE = "events.jsonl";
+// Raw line tail of the local event log. Reads a BOUNDED FULL HISTORY once on
+// startup, then tails appended bytes for live updates. It emits raw JSONL lines;
+// the caller parses them. Rotation/truncation safe, and every read is bounded
+// and sliced (see boundedTail.ts).
 
 // Cap the initial history read so a large log never blocks the UI. ~24MB of
 // JSONL is tens of thousands of events — far more than needed for trends, and we
@@ -20,15 +14,6 @@ const POLL_INTERVAL_MS = 1000;
 // After a rotation or a prune rewrite only the newest bytes are re-read (and
 // already-seen lines skipped); the full history was ingested at startup.
 const DEFAULT_RESEED_BYTES = 8 * 1024 * 1024;
-
-export function eventsJsonlPath(): string {
-  return path.join(dataDir(), EVENTS_FILE);
-}
-
-/** True when the user disabled the local event log via the CLI's env switch. */
-export function logDisabled(): boolean {
-  return process.env.PROMPTCONDUIT_EVENT_LOG === "0";
-}
 
 export interface RawTailOptions extends SliceOptions {
   /** Receives raw JSONL lines. `initial` is true for the one-shot history read. */

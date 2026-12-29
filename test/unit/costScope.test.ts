@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { aggregateScope, scopeChips, stripBranchPrefix } from "../../src/costScope";
+import { scopeTooltipLines, stripBranchPrefix } from "../../src/costScope";
 import { ConversationStore } from "../../src/state";
 import { parseEnvelopeV2, costEventsFrom } from "../../src/envelope";
 import { costEnvelope, costRequest, v2Envelope } from "../../dev/fixtures";
@@ -49,31 +49,14 @@ describe("stripBranchPrefix", () => {
   });
 });
 
-describe("aggregateScope", () => {
-  it("sums cost across sessions on the same branch", () => {
+describe("scopeTooltipLines", () => {
+  it("sums cost across sessions on the displayed session's branch", () => {
     const store = new ConversationStore();
     ingestSession(store, "s3", "main", 0.9);
     ingestSession(store, "s1", "feat/alpha", 0.5);
     ingestSession(store, "s2", "feat/alpha", 0.3);
 
-    const branchTotals = aggregateScope(store, "branch");
-    expect(branchTotals.usd).toBeCloseTo(0.8);
-    expect(branchTotals.kicker).toContain("alpha");
-  });
-});
-
-describe("scopeChips", () => {
-  it("disables PR chip when no open PR on events", () => {
-    const store = new ConversationStore();
-    const env = parseEnvelopeV2(
-      v2Envelope("claude-code", "UserPromptSubmit", "2026-07-06T17:00:00Z", {
-        sessionId: "solo",
-        enrichments: { vcs: { repo: "acme/app", branch: "feat/x" } },
-      }),
-    );
-    if (env) store.recordEnvelope(env);
-    const chips = scopeChips(store, "session");
-    expect(chips.find((c) => c.id === "pr")?.disabled).toBe(true);
-    expect(chips.find((c) => c.id === "branch")?.disabled).toBe(false);
+    // No open PR on the events, so there is no PR line.
+    expect(scopeTooltipLines(store)).toEqual(["Branch alpha: **$0.80**"]);
   });
 });

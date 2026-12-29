@@ -5,8 +5,7 @@
 import * as fs from "fs";
 import * as vscode from "vscode";
 import { locateBinary } from "./binary";
-import { closedLogFiles } from "./eventPaths";
-import { logDisabled, eventsJsonlPath } from "./tail";
+import { closedLogFiles, eventsJsonlPath, logDisabled } from "./eventPaths";
 import { SetupStep, setupStep, setupState, SetupState } from "./setup";
 import { installCommand } from "./optionalFeatures";
 import { shellCommand } from "./syncOffer";
