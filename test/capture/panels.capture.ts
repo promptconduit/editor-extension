@@ -26,7 +26,6 @@ interface PanelCapture {
   command: string; // command-palette title (from package.json contributes.commands)
   signature: string; // stable text proving the panel rendered
   slug: string; // output filename stem
-  webgl?: boolean;
 }
 
 const PANELS: PanelCapture[] = [
@@ -45,7 +44,7 @@ test.describe("PromptConduit panel screenshots (real Cursor, signed in)", () => 
       const seededDir = seedDataDir(p.scenario);
       fs.mkdirSync(OUT_DIR, { recursive: true });
 
-      const { app, win } = await launchCursor({ cursorBin: CURSOR_BIN!, seededDir, webgl: p.webgl });
+      const { app, win } = await launchCursor({ cursorBin: CURSOR_BIN!, seededDir });
       try {
         // Always capture the initial state so a failure to open the palette is diagnosable.
         await win.screenshot({ path: path.join(OUT_DIR, `${p.slug}-00-launched.png`) });

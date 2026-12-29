@@ -16,6 +16,7 @@ import {
   costEventsFrom,
   subagentFrom,
   diffFrom,
+  parseTs,
 } from "./envelope";
 import { PromptGroup, PromptGroupStore } from "./promptGroup";
 
@@ -52,8 +53,6 @@ export interface ConversationView {
   vcs?: VCSEnrichment;
   /** Per-prompt groups (requests, tools, subagents, raw events), append order. */
   prompts?: PromptGroup[];
-  /** Prompt groups evicted by the per-conversation cap. */
-  droppedPrompts?: number;
 }
 
 export type FocusSource = "prompted" | "terminal" | "cursor-tab" | "activity" | "pinned";
@@ -105,15 +104,6 @@ export const MAX_RECENT_REQUESTS = 1000;
 
 // Bound on the enrichment dedup set per conversation.
 const MAX_SEEN_ENRICHMENTS = 4000;
-
-// Parse an ISO timestamp to epoch ms; NaN when absent/unparseable.
-function parseTs(ts: string | undefined): number {
-  if (!ts) {
-    return NaN;
-  }
-  const ms = Date.parse(ts);
-  return Number.isNaN(ms) ? NaN : ms;
-}
 
 function cacheHitRate(input: number, cacheRead: number, cacheWrite: number): number {
   const denom = cacheRead + cacheWrite + input;
@@ -570,7 +560,6 @@ export class ConversationStore {
       subagents: this.subagentSummary(state),
       vcs: state.vcs,
       prompts: this.promptGroups.groupsFor(state.key),
-      droppedPrompts: this.promptGroups.droppedFor(state.key),
     };
   }
 
@@ -596,26 +585,6 @@ export class ConversationStore {
   /** Latest single request for the displayed conversation. */
   get displayLastEvent(): CostEvent | undefined {
     return this.display?.lastEvent;
-  }
-
-  /** Recent turns (oldest first) for the displayed conversation. */
-  get displayRecent(): CostEvent[] {
-    return this.display?.recent ?? [];
-  }
-
-  /** @deprecated Use displaySummary — kept for gradual migration. */
-  get activeSummary(): SessionSummary | undefined {
-    return this.displaySummary;
-  }
-
-  /** @deprecated Use displayLastEvent */
-  get activeLastEvent(): CostEvent | undefined {
-    return this.displayLastEvent;
-  }
-
-  /** @deprecated Use displayRecent */
-  get activeRecent(): CostEvent[] {
-    return this.displayRecent;
   }
 
   viewForKey(key: string): ConversationView | undefined {

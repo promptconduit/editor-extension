@@ -32,10 +32,8 @@ export interface ModelPrice {
 //   longContext          ← long_context (same field mapping, one level down)
 //
 // The CLI prices each request, so it applies longContext per request and the
-// "@fast" rows per usage.speed. The comparison below reprices session TOTALS,
-// where neither the per-request prompt size nor the speed is known, so it uses
-// the base rates. Likewise a fast-mode or long-context actual session is
-// compared against alternatives at their base rates.
+// "@fast" rows per usage.speed. The Loop's what-if re-pricing (loop/ledger.ts)
+// uses the base rates only.
 /** Date stamped on the embedded snapshot. A published card older than this is ignored. */
 export const BUNDLED_CARD_UPDATED = "2026-12-21";
 
@@ -523,9 +521,6 @@ export const PRICING: Record<string, ModelPrice> = {
     output: 0.00001,
     cacheRead: 0.000000125,
   },
-  // Added with the CLI's 2026-12-14 rate card (cli#277): older and newer
-  // GPT/Gemini ids, Gemini 4 Carbon/Neon/Hydrogen, Claude Fable 5.2 and
-  // Mythos 5.2 (cache reads 0.025x) and their @fast rows.
   "gemini-2.5-flash-lite": {
     input: 0.0000001,
     output: 0.0000004,
@@ -630,7 +625,6 @@ export const PRICING: Record<string, ModelPrice> = {
     cacheWrite5m: 0.00002,
     cacheWrite1h: 0.000032,
   },
-  // Added with the CLI's 2026-12-21 rate card.
   "claude-opus-5-6": {
     input: 0.000004,
     output: 0.00002,
@@ -764,35 +758,3 @@ function lookupPrice(
   }
   return undefined;
 }
-
-// Models offered in the "what would this have cost on…" comparison, per tool.
-// The comparison reprices session totals at base rates, so a model whose real
-// price depends on per-request prompt size (claude-haiku-5-5's long-context
-// card) is left out: most Claude Code requests cross its 100K threshold, and a
-// base-rate estimate would show it up to 5x too cheap.
-export const COMPARISON_MODELS: { claudeCode: string[]; cursor: string[] } = {
-  claudeCode: [
-    "claude-fable-5-2",
-    "claude-opus-5-6",
-    "claude-opus-5",
-    "claude-opus-4-8",
-    "claude-sonnet-5-6",
-    "claude-sonnet-5",
-    "claude-sonnet-4-6",
-    "claude-haiku-4-5",
-  ],
-  cursor: [
-    "claude-fable-5-2",
-    "claude-opus-5-6",
-    "claude-opus-4-8",
-    "claude-opus-5",
-    "claude-sonnet-5-6",
-    "claude-sonnet-4-6",
-    "claude-sonnet-5",
-    "claude-haiku-4-5",
-    "composer-2.5",
-    "composer-2.5-fast",
-    "cursor-grok-4.6",
-    "cursor-grok-4.6-fast",
-  ],
-};

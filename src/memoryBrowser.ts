@@ -68,8 +68,6 @@ export function proposalItem(p: MemoryProposal): { label: string; description: s
   };
 }
 
-export const MEMORY_KINDS = ["decision", "fact", "lesson"] as const;
-
 /** Parses `memory list --json` output; tolerates junk by returning []. */
 export function parseEntries(stdout: string): MemoryEntry[] {
   try {

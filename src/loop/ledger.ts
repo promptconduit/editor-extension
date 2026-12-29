@@ -6,6 +6,7 @@
 
 import type { PromptGroup, PromptToolCall } from "../promptGroup";
 import type { CostEvent, Tokens } from "../types";
+import { parseTs } from "../envelope";
 import { resolvePrice, type ModelPrice } from "../pricing";
 import type { TaskKind } from "./taskKind";
 
@@ -82,11 +83,6 @@ const CAPTURE_SLACK_MS = 1000;
 /** Options that save less than this aren't worth a line. */
 const MIN_SAVING = 0.02;
 
-function ms(ts: string | undefined): number {
-  const v = ts ? Date.parse(ts) : NaN;
-  return Number.isNaN(v) ? NaN : v;
-}
-
 function ctxOf(t: Tokens): number {
   return t.input + t.cache_read + t.cache_write;
 }
@@ -131,7 +127,7 @@ function attachTools(calls: LoopCall[], tools: PromptToolCall[], requests: CostE
   if (inPrompt.length === 0) return;
   const pending: PromptToolCall[] = [];
   for (const t of tools) {
-    const end = ms(t.at);
+    const end = parseTs(t.at);
     if (Number.isNaN(end)) {
       pending.push(t);
       continue;
@@ -141,7 +137,7 @@ function attachTools(calls: LoopCall[], tools: PromptToolCall[], requests: CostE
     const start = end - (t.durationMs ?? 0) + CAPTURE_SLACK_MS;
     let host = inPrompt[0];
     for (const c of inPrompt) {
-      if (ms(c.ts) <= start) host = c;
+      if (parseTs(c.ts) <= start) host = c;
     }
     host.tools.push({ name: t.name, ok: t.ok, durationMs: t.durationMs, mcpServer: t.mcpServer });
   }
@@ -176,7 +172,7 @@ function detectTtl(calls: LoopCall[]): LoopLedger["cacheTtl"] {
 export function buildLedger(g: PromptGroup): LoopLedger | undefined {
   if (g.requests.length === 0) return undefined;
   const after = new Set(g.afterPromptRequestIds ?? []);
-  const sorted = [...g.requests].sort((a, b) => (ms(a.ts) || 0) - (ms(b.ts) || 0));
+  const sorted = [...g.requests].sort((a, b) => (parseTs(a.ts) || 0) - (parseTs(b.ts) || 0));
   const calls = [
     ...sorted.filter((r) => !after.has(r.request_id)).map((r) => toCall(r, false)),
     ...sorted.filter((r) => after.has(r.request_id)).map((r) => toCall(r, true)),
@@ -194,7 +190,7 @@ export function buildLedger(g: PromptGroup): LoopLedger | undefined {
   let longestGapMs = 0;
   let longestGapAfterCall = -1;
   for (let i = 1; i < inPrompt.length; i++) {
-    const gap = ms(inPrompt[i].ts) - ms(inPrompt[i - 1].ts);
+    const gap = parseTs(inPrompt[i].ts) - parseTs(inPrompt[i - 1].ts);
     if (gap > longestGapMs) {
       longestGapMs = gap;
       longestGapAfterCall = i - 1;

@@ -5,7 +5,7 @@
 import * as fs from "fs";
 import * as vscode from "vscode";
 import { locateBinary } from "./binary";
-import { logDisabled, eventsJsonlPath, rotatedJsonlPath } from "./tail";
+import { eventsJsonlPath, logDisabled, rotatedEventsPath } from "./eventPaths";
 import { SetupStep, setupStep, setupState, SetupState } from "./setup";
 import { installCommand } from "./optionalFeatures";
 import { shellCommand } from "./syncOffer";
@@ -127,7 +127,7 @@ export class SetupController implements vscode.Disposable {
   private probe(): SetupStep {
     return setupStep({
       cliFound: locateBinary(this.configuredPath()) !== null,
-      eventLogExists: fs.existsSync(eventsJsonlPath()) || fs.existsSync(rotatedJsonlPath()),
+      eventLogExists: fs.existsSync(eventsJsonlPath()) || fs.existsSync(rotatedEventsPath()),
       logDisabled: logDisabled(),
     });
   }

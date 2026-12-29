@@ -95,7 +95,6 @@ describe("PromptGroupStore happy path", () => {
       expect(re.evicted).toBe(false);
       expect(JSON.parse(re.json!)).toMatchObject({ captured_at: expect.any(String) });
     }
-    expect(store.droppedFor("cc-h")).toBe(0);
   });
 
   it("routes pid-carrying tool events to their prompt even after a newer prompt opened", () => {
@@ -521,7 +520,6 @@ describe("PromptGroupStore idempotence (dedup)", () => {
     const after = store.groupsFor("cc-dedup").map(snapshot);
     expect(after).toEqual(before);
     expect(store.groupsFor("cc-dedup")).toHaveLength(1);
-    expect(store.droppedFor("cc-dedup")).toBe(0);
   });
 });
 
@@ -560,7 +558,6 @@ describe("PromptGroupStore group cap", () => {
     ingest(store, lines);
     const groups = store.groupsFor("cur-cap");
     expect(groups).toHaveLength(300);
-    expect(store.droppedFor("cur-cap")).toBe(5);
     // The 5 oldest are gone; the 6th event's group is now first.
     expect(groups[0].requests[0].request_id).toBe("gen-5");
     expect(groups[299].requests[0].request_id).toBe("gen-304");

@@ -10,6 +10,7 @@ import {
   readMonthSpend,
 } from "./monthSpend";
 import type { SyncOffer } from "./loopPanel/protocol";
+import { PollingController } from "./pollingController";
 
 const DISMISS_KEY = "promptconduit.loginCta.dismissed";
 
@@ -34,26 +35,15 @@ export function shellCommand(
   return powershell && line.startsWith("'") ? `& ${line}` : line;
 }
 
-export class SyncOfferController {
+export class SyncOfferController extends PollingController {
   private offer: SyncOffer | undefined;
-  private onChange: (() => void) | undefined;
-  private timer: NodeJS.Timeout | undefined;
 
-  constructor(private readonly context: vscode.ExtensionContext) {}
+  constructor(private readonly context: vscode.ExtensionContext) {
+    super(60_000);
+  }
 
   current(): SyncOffer | undefined {
     return this.offer;
-  }
-
-  setOnChange(fn: () => void): void {
-    this.onChange = fn;
-  }
-
-  start(): void {
-    void this.refresh();
-    this.timer = setInterval(() => {
-      void this.refresh();
-    }, 60_000);
   }
 
   dismiss(): void {
@@ -72,12 +62,6 @@ export class SyncOfferController {
     this.offer = next;
     if (!same) {
       this.onChange?.();
-    }
-  }
-
-  dispose(): void {
-    if (this.timer) {
-      clearInterval(this.timer);
     }
   }
 

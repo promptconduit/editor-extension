@@ -1,10 +1,7 @@
-// Shared helpers for the extension's *scripted* webviews (the Orchestration
-// Theater visualizer, the cost breakdown detail report, …). The read-only
-// cost/telemetry views run with enableScripts:false and need none of this; a
-// scripted panel instead needs the trio below — a per-load nonce, a strict CSP
-// built around it, and the html document shell that wires the esbuild bundle in
-// via a nonce'd <script>. Extracted from visualizerPanel.ts so every scripted
-// panel emits the exact same security envelope instead of hand-rolling it.
+// Shared helpers for the extension's *scripted* webviews: a per-load nonce, a
+// strict CSP built around it, and the html document shell that wires the esbuild
+// bundle in via a nonce'd <script>, so every scripted panel emits the exact same
+// security envelope instead of hand-rolling it.
 //
 // All functions are pure (no vscode API calls at runtime — the vscode import is
 // type-only), so they unit-test without an editor.
