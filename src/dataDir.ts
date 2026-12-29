@@ -1,5 +1,5 @@
 // Single source of truth for the local data directory that the promptconduit CLI
-// writes to (events.jsonl, events.jsonl.1, extension-update.json, …). Node-only
+// writes to (events.jsonl, its closed segments, extension-update.json, …). Node-only
 // (os/path); never imported by the webview bundle.
 //
 // Defaults to ~/.promptconduit, but honors the PROMPTCONDUIT_DIR env var so tests

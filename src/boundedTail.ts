@@ -18,6 +18,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { StringDecoder } from "string_decoder";
+import { closedLogFiles } from "./eventPaths";
 
 export const DEFAULT_SLICE_BYTES = 8 * 1024 * 1024;
 export const DEFAULT_MAX_LINE_CHARS = 16 * 1024 * 1024;
@@ -237,11 +238,12 @@ export interface LineTailOptions extends SliceOptions {
    */
   reseedBytes?: number;
   /**
-   * Where the file is renamed to on rotation (default `${file}.1`). When the
-   * live file's inode changes and this path holds the old inode, the bytes
-   * appended before the rename are drained from it first (to EOF, in slices).
+   * The files the live one may have been renamed to, oldest first (default
+   * closedLogFiles). When the live file's inode changes and one of these holds
+   * the old inode, the bytes appended before the rename are drained from it
+   * first (to EOF, in slices).
    */
-  rotatedFile?: string;
+  rotatedFiles?: () => string[];
   pollMs?: number;
 }
 
@@ -274,11 +276,11 @@ export class LineTail {
   private poll: NodeJS.Timeout | undefined;
   private disposed = false;
   private readonly reseedBytes: number;
-  private readonly rotatedFile: string;
+  private readonly rotatedFiles: () => string[];
 
   constructor(private readonly opts: LineTailOptions) {
     this.reseedBytes = opts.reseedBytes ?? opts.seedBytes;
-    this.rotatedFile = opts.rotatedFile ?? `${opts.file}.1`;
+    this.rotatedFiles = opts.rotatedFiles ?? (() => closedLogFiles(opts.file));
   }
 
   /** Current read offset (tests). */
@@ -345,7 +347,7 @@ export class LineTail {
     try {
       stat = fs.statSync(this.opts.file);
     } catch {
-      // Gone (deleted, or mid-rename). If it was renamed to the rotated path,
+      // Gone (deleted, or mid-rename). If it was renamed to a closed file,
       // finish it from there now; the file is re-seeded when it reappears.
       if (cur && this.fp) {
         this.drainRotated(cur);
@@ -383,23 +385,29 @@ export class LineTail {
     this.settleSkip();
   }
 
-  // The file we were reading was replaced. If the rotated path holds that same
-  // file (identity, not just inode), finish it from our offset (bounded by the
+  // The file we were reading was replaced. If a closed file is that same file
+  // (identity, not just inode), finish it from our offset (bounded by the
   // EOF, in slices). Only newline-terminated lines are emitted.
   private drainRotated(cur: Cursor): void {
-    if (!this.fp) {
+    const fp = this.fp;
+    if (!fp) {
       return;
     }
-    let rstat: fs.Stats;
-    try {
-      rstat = fs.statSync(this.rotatedFile);
-    } catch {
+    let rstat: fs.Stats | undefined;
+    const rotated = this.rotatedFiles()
+      .reverse()
+      .find((file) => {
+        try {
+          rstat = fs.statSync(file);
+        } catch {
+          return false;
+        }
+        return rstat.size >= cur.offset && sameFile(fp, rstat, readPrefixSync(file));
+      });
+    if (!rotated || !rstat) {
       return;
     }
-    if (rstat.size < cur.offset || !sameFile(this.fp, rstat, readPrefixSync(this.rotatedFile))) {
-      return;
-    }
-    cur.drain(this.rotatedFile, rstat.size, this.opts, (lines) => this.accept(lines));
+    cur.drain(rotated, rstat.size, this.opts, (lines) => this.accept(lines));
     if (cur.offset >= rstat.size) {
       cur.finish((lines) => this.accept(lines));
     }
