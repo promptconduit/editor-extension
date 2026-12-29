@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { ConversationStore, ConversationView, FocusSource } from "./state";
+import { ConversationStore, FocusSource } from "./state";
 import { CostEvent, SessionSummary } from "./types";
 import { EnvelopeV2 } from "./envelope";
 import { scopeTooltipLines } from "./costScope";
@@ -73,8 +73,7 @@ function focusNote(source: FocusSource): string {
 
 /**
  * CostStatusBar owns the bottom-right status bar item. It renders the displayed
- * conversation (terminal focus, pin, or debounced activity) and exposes store
- * getters for the breakdown panels.
+ * conversation (terminal focus, pin, or debounced activity).
  */
 export class CostStatusBar {
   private readonly item: vscode.StatusBarItem;
@@ -95,10 +94,6 @@ export class CostStatusBar {
     this.item.command = SHOW_DETAILS_COMMAND;
     this.store.setOnActiveDebounced(() => this.scheduleRender());
     this.render();
-  }
-
-  get statusBarItem(): vscode.StatusBarItem {
-    return this.item;
   }
 
   /** Register a callback when display selection or totals change. */
@@ -150,39 +145,6 @@ export class CostStatusBar {
     return this.store;
   }
 
-  get session(): SessionSummary | undefined {
-    return this.store.displaySummary;
-  }
-
-  get lastRequest(): CostEvent | undefined {
-    return this.store.displayLastEvent;
-  }
-
-  get recentRequests(): CostEvent[] {
-    return this.store.displayRecent;
-  }
-
-  get conversations(): ConversationView[] {
-    return this.store.list();
-  }
-
-  get displayConversationKey(): string | undefined {
-    return this.store.displayKey;
-  }
-
-  /** @deprecated Use displayConversationKey */
-  get activeConversationKey(): string | undefined {
-    return this.store.displayKey;
-  }
-
-  get focusSource(): FocusSource {
-    return this.store.focusSource;
-  }
-
-  get isPinned(): boolean {
-    return this.store.pinnedKey !== undefined && this.store.focusSource === "pinned";
-  }
-
   // render() already fires onChange — no extra call, one repaint per change.
   setFocusedKey(key: string | undefined): void {
     this.store.setFocusedKey(key);
@@ -197,7 +159,6 @@ export class CostStatusBar {
 
   pinSession(key: string): void {
     this.store.setPinnedKey(key);
-    this.store.setFocusedKey(undefined);
     this.render();
   }
 

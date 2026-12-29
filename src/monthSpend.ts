@@ -228,9 +228,3 @@ export async function readMonthSpend(now = Date.now()): Promise<MonthSpend> {
     });
   return inflight;
 }
-
-/** Test hook: drop the scan cache and incremental state. */
-export function resetMonthSpendCache(): void {
-  cached = undefined;
-  scanner = undefined;
-}

@@ -13,8 +13,6 @@ import { lines as blogLines } from "../test/fixtures/blogPrompt";
 
 export type PanelScenario = "loop";
 
-export const PANEL_SCENARIOS: PanelScenario[] = ["loop"];
-
 const SCENARIO_LINES: Record<PanelScenario, () => string[]> = {
   // A real "publish the blog post" prompt; no priced follow-up, so The Loop
   // opens on the blog prompt while following the latest one.

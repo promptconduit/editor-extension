@@ -102,13 +102,6 @@ export function resumeCommand(s: RestorableSession): string {
   return parts.join(" ");
 }
 
-/** A short, friendly label for a session (branch + last prompt or dir). */
-export function sessionLabel(s: RestorableSession): string {
-  const where = s.branch || (s.repo ?? path.basename(s.cwd));
-  const what = s.last_prompt ? ` — ${s.last_prompt}` : "";
-  return `${where}${what}`;
-}
-
 // The "dismissed" ledger: sessions the user *deliberately* closed. Restore
 // skips these so we don't keep reopening a terminal someone shut on purpose.
 // It is NOT keyed on "was ever restored" — `claude --resume <id>` keeps the
@@ -274,9 +267,6 @@ export class SessionRestoreController {
 
   private notifyRestored(sessions: RestorableSession[]): void {
     const n = sessions.length;
-    if (n === 0) {
-      return;
-    }
     const SETTINGS = "Settings";
     void this.deps
       .info(

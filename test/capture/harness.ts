@@ -44,8 +44,6 @@ const CLEAN_SETTINGS: Record<string, unknown> = {
   "update.mode": "none",
   "telemetry.telemetryLevel": "off",
   "editor.minimap.enabled": false,
-  // The visualizer must not reach out to GitHub during capture.
-  "promptconduit.visualizer.githubEnrichment": "inferOnly",
 };
 
 // Cursor/VS Code webviews fail to load (ServiceWorker "invalid state") if the
@@ -60,8 +58,6 @@ function captureEnv(seededDir: string): NodeJS.ProcessEnv {
 export interface LaunchOpts {
   cursorBin: string;
   seededDir: string;
-  /** Visualizer needs a GL context; harmless elsewhere. */
-  webgl?: boolean;
 }
 
 // Cursor 3.9+ opens an agent-first "Cursor Agents" home window; the classic VS
@@ -99,7 +95,6 @@ export async function launchCursor(opts: LaunchOpts): Promise<{ app: ElectronApp
       "--skip-welcome",
       "--skip-release-notes",
       "--disable-workspace-trust",
-      ...(opts.webgl ? ["--ignore-gpu-blocklist"] : []),
       `--extensionDevelopmentPath=${EXT_DEV_PATH}`,
       `--extensions-dir=${extensionsDir}`,
       `--user-data-dir=${profile}`,
@@ -175,8 +170,8 @@ export async function openPanel(win: Page, commandTitle: string): Promise<void> 
 }
 
 // Find the webview whose inner frame contains `text`. Multiple PromptConduit
-// surfaces render webviews, so select by content (not DOM order). Mirrors the
-// nested-iframe walk in test/e2e (outer iframe.webview → inner #active-frame).
+// surfaces render webviews, so select by content (not DOM order). Walks the
+// nested iframes (outer iframe.webview → inner #active-frame). Also used by test/e2e.
 export async function webviewWithText(win: Page, text: string, timeoutMs = 30_000): Promise<FrameLocator> {
   const deadline = Date.now() + timeoutMs;
   let lastErr: unknown;

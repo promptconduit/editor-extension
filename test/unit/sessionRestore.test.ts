@@ -3,7 +3,6 @@ import {
   parseSessionsJson,
   isUnderAny,
   selectToRestore,
-  sessionLabel,
   resumeCommand,
   pruneLedger,
   recordDismissed,
@@ -76,15 +75,6 @@ describe("selectToRestore", () => {
   it("returns [] when mode is off or there is no workspace to scope to", () => {
     expect(selectToRestore([sess({})], roots, empty, "off")).toEqual([]);
     expect(selectToRestore([sess({})], [], empty, "auto")).toEqual([]);
-  });
-});
-
-describe("sessionLabel", () => {
-  it("combines branch and last prompt", () => {
-    expect(sessionLabel(sess({ branch: "feat/x", last_prompt: "do the thing" }))).toBe("feat/x — do the thing");
-  });
-  it("falls back to repo/dir when no branch", () => {
-    expect(sessionLabel(sess({ branch: undefined, repo: "myrepo", last_prompt: undefined }))).toBe("myrepo");
   });
 });
 

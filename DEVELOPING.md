@@ -19,10 +19,9 @@ npm run test:watch  # re-run on save — keep this open while you work
 
 Add tests under `test/unit/`. Sample data lives in `dev/fixtures.ts` (shared by
 the tests, the preview, and dev). The pure logic is in vscode-free modules
-(`types.ts`, `tips.ts`, `edgeCases.ts`, `links.ts`, `html.ts`, `state.ts`);
-render helpers in vscode-coupled files (`panel.ts`, `eventsFeed.ts`,
-`statusBar.ts`) export pure builders (`renderBreakdownHtml`, `buildFeedHtml`,
-`signalsSummary`) tested through a tiny `vscode` stub (`test/mocks/vscode.ts`).
+(`types.ts`, `links.ts`, `state.ts`, `loop/`); vscode-coupled files such as
+`statusBar.ts` export pure helpers (`signalsSummary`) tested through a tiny
+`vscode` stub (`test/mocks/vscode.ts`).
 
 ## 2. See it live in Cursor
 

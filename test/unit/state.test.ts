@@ -44,7 +44,7 @@ describe("ConversationStore active-conversation tracking", () => {
     sampleEvents.forEach((e) => store.recordEvent(e));
     vi.advanceTimersByTime(ACTIVE_KEY_DEBOUNCE_MS);
     expect(store.activeKey).toBe("tab-B");
-    expect(store.activeLastEvent?.request_id).toBe("b1");
+    expect(store.displayLastEvent?.request_id).toBe("b1");
   });
 
   it("switches active when an older tab produces a newer record", () => {
@@ -63,8 +63,8 @@ describe("ConversationStore active-conversation tracking", () => {
     const store = new ConversationStore();
     store.recordEvent(mkEvent({ conversation_id: "A", request_id: "dup", ts: "2026-06-27T17:00:00Z", cost: { input: 0, output: 0, cache_read: 0, cache_write: 0, total: 0.01, currency: "USD" } }));
     store.recordEvent(mkEvent({ conversation_id: "A", request_id: "dup", ts: "2026-06-27T17:00:01Z", cost: { input: 0, output: 0, cache_read: 0, cache_write: 0, total: 0.99, currency: "USD" } }));
-    expect(store.activeRecent).toHaveLength(1);
-    expect(store.activeRecent[0].cost.total).toBe(0.99); // replaced with the latest
+    expect(store.list()[0].recent).toHaveLength(1);
+    expect(store.list()[0].recent[0].cost.total).toBe(0.99); // replaced with the latest
   });
 
   it("accumulates the active summary locally from cost events", () => {
@@ -84,7 +84,7 @@ describe("ConversationStore active-conversation tracking", () => {
       tools: { total: 1, by_name: { Edit: 1 } },
     }));
 
-    const s = store.activeSummary!;
+    const s = store.displaySummary!;
     expect(s.totals.cost_total).toBeCloseTo(0.041, 6);
     expect(s.totals.input).toBe(110);
     expect(s.totals.cache_read).toBe(1000);
@@ -107,7 +107,7 @@ describe("ConversationStore active-conversation tracking", () => {
     });
     store.recordEvent(twice);
     store.recordEvent({ ...twice, ts: "2026-06-27T17:00:01Z" });
-    expect(store.activeSummary?.totals.cost_total).toBeCloseTo(0.5, 6);
+    expect(store.displaySummary?.totals.cost_total).toBeCloseTo(0.5, 6);
   });
 
   it("lists every conversation, most-recently-active first, for the panel", () => {

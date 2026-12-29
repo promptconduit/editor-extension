@@ -18,7 +18,7 @@ No dev-server port: this is an editor extension, not a web app.
 
 ## Layout
 
-- `src/` extension host code (TypeScript); pure, vscode-free modules (`types.ts`, `tips.ts`, `state.ts`, ...) are unit-tested directly
+- `src/` extension host code (TypeScript); pure, vscode-free modules (`types.ts`, `links.ts`, `state.ts`, ...) are unit-tested directly
 - `webview/` browser-side UI bundled by `scripts/build-webview.mjs`
 - `test/unit/` vitest; `test/mocks/vscode.ts` is the vscode stub; `test/e2e/` Playwright-on-Cursor; `test/capture/` screenshot capture
 - `dev/` fixtures, preview and standalone-demo tooling (fixtures are shared by tests and preview)

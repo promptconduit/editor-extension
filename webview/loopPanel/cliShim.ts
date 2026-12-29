@@ -77,8 +77,6 @@ function onMessage(msg: WebviewMessage): void {
       if (msg.id === "followLatest") {
         selection = { followLatest: true };
         push();
-      } else if (msg.id === "refresh") {
-        window.location.reload();
       }
       break;
     case "log":

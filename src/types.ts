@@ -1,14 +1,8 @@
-// Internal cost model. Since envelope v2 the extension no longer consumes a
-// dedicated cost wire feed: per-request costs arrive as the `cost` enrichment
-// on ~/.promptconduit/events.jsonl envelopes (see envelope.ts, which maps them
-// into these shapes), and session summaries are accumulated locally by
-// ConversationStore (state.ts). Field vocabulary mirrors the CLI's
-// cli/internal/enrich/cost.go so the mapping stays obvious.
-
-// Source tool of a cost record. The known values mirror the CLI's tool ids;
-// the open string keeps autocomplete for those while still accepting any
-// future tool the CLI adds without an extension change.
-export type ToolId = "claude-code" | "cursor" | (string & {});
+// Internal cost model. Per-request costs arrive as the `cost` enrichment on
+// ~/.promptconduit/events.jsonl envelopes (envelope.ts maps them into these
+// shapes); ConversationStore (state.ts) accumulates session summaries. Field
+// vocabulary mirrors the CLI's cli/internal/enrich/cost.go so the mapping stays
+// obvious.
 
 export interface Tokens {
   input: number;

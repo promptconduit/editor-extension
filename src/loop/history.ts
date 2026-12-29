@@ -27,8 +27,6 @@ export interface HistoryView {
   cheapest?: PromptPoint;
   /** Past prompts plus the current one, for the cost-per-round-trip scatter. */
   points: PromptPoint[];
-  firstTs?: string;
-  lastTs?: string;
 }
 
 /** Fewer past prompts than this and the comparison isn't shown. */
@@ -92,7 +90,5 @@ export function compareHistory(
     medianContext: median(past.map((p) => p.avgContext)),
     cheapest,
     points: [...recent, { ...me, current: true }],
-    firstTs: past[0].ts,
-    lastTs: past[past.length - 1].ts,
   };
 }
