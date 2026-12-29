@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.30.4
+
+- **Ready for the CLI's split event log.** Upcoming versions of the `promptconduit` CLI close the local event log into files of about 64 MB instead of growing one large file. History, live updates and the 30-day total now read all of them.
+
 ## 0.30.3
 
 - **"Unpriced" instead of $0.00.** When a prompt ran on a model the rate table doesn't know yet, The Loop now says its cost is unknown. If only some calls are unpriced, totals show as a minimum, such as "$0.12+".

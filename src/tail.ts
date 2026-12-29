@@ -1,4 +1,4 @@
-import { eventsJsonlPath, rotatedEventsPath } from "./eventPaths";
+import { closedLogFiles, eventsJsonlPath } from "./eventPaths";
 import { LineTail, readTailLines, SliceOptions } from "./boundedTail";
 
 // Raw line tail of the local event log. Reads a BOUNDED FULL HISTORY once on
@@ -19,7 +19,7 @@ export interface RawTailOptions extends SliceOptions {
   /** Receives raw JSONL lines. `initial` is true for the one-shot history read. */
   onLines: (lines: string[], initial: boolean) => void;
   file?: string;
-  /** Initial history budget (newest bytes of events.jsonl, topped up from .1). */
+  /** Initial history budget (newest bytes of events.jsonl, topped up from closed files). */
   maxBytes?: number;
   /** Re-read budget after rotation/truncation/a rewrite. */
   reseedBytes?: number;
@@ -60,25 +60,24 @@ export class RawEventTail {
     this.tail.dispose();
   }
 
-  // One-shot bounded history: newest bytes of events.jsonl, topped up from the
-  // rotated events.jsonl.1 if there's budget left. The live tail is positioned
+  // One-shot bounded history: newest bytes of events.jsonl, topped up from its
+  // closed files, newest first, while there's budget left. The live tail is positioned
   // at the end of what it read, so appends during startup flow in exactly once.
   private initialRead(): void {
     const current = this.tail.readInitial();
     const size = this.tail.offset; // bytes of events.jsonl covered (0 when absent)
-    const budgetLeft = this.maxBytes - Math.min(size, this.maxBytes);
-    // Rotated file is complete history; fold any trailing fragment in as a line.
-    const rotated = budgetLeft > 64 * 1024 ? readTailLines(this.rotatedFile(), budgetLeft, this.opts) : undefined;
-    const rotatedLines = rotated
-      ? rotated.carry.trim()
-        ? [...rotated.lines, rotated.carry]
-        : rotated.lines
-      : [];
+    let budgetLeft = this.maxBytes - Math.min(size, this.maxBytes);
+    const batches = [current]; // newest first
+    for (const file of closedLogFiles(this.file).reverse()) {
+      if (budgetLeft <= 64 * 1024) {
+        break;
+      }
+      const closed = readTailLines(file, budgetLeft, this.opts);
+      budgetLeft -= Math.min(closed.size, budgetLeft);
+      // A closed file is complete; fold any trailing fragment in as a line.
+      batches.push(closed.carry.trim() ? [...closed.lines, closed.carry] : closed.lines);
+    }
     // Always signal the initial read (possibly empty) so the UI can paint.
-    this.opts.onLines([...rotatedLines, ...current], true);
-  }
-
-  private rotatedFile(): string {
-    return this.opts.file ? `${this.opts.file}.1` : rotatedEventsPath();
+    this.opts.onLines(batches.reverse().flat(), true);
   }
 }

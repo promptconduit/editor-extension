@@ -3,8 +3,8 @@
 //
 // The log can be hundreds of MB, so it is never loaded whole. The first scan
 // streams each file in bounded slices; later scans read only the bytes appended
-// since (offsets are tracked per inode, so the live file being renamed to .1
-// keeps its progress). A rewritten file (new inode, e.g. a prune) or a
+// since (offsets are tracked per inode, so the live file being renamed when
+// it is closed keeps its progress). A rewritten file (new inode, e.g. a prune) or a
 // different file reusing an inode (caught by a first-bytes fingerprint) is
 // streamed again from the top; request_id dedup keeps the total exact.
 
@@ -18,7 +18,7 @@ import {
   type FileFingerprint,
 } from "./boundedTail";
 import { costEventsFrom, parseEnvelopeV2 } from "./envelope";
-import { eventsJsonlPath, rotatedEventsPath } from "./eventPaths";
+import { closedLogFiles, eventsJsonlPath } from "./eventPaths";
 
 export const MONTH_WINDOW_DAYS = 30;
 export const MONTH_WINDOW_MS = MONTH_WINDOW_DAYS * 24 * 60 * 60 * 1000;
@@ -130,7 +130,7 @@ export interface MonthSpendScannerOptions {
 }
 
 /**
- * Incremental, streaming scanner over the live log and its rotation. Memory is
+ * Incremental, streaming scanner over the live log and its closed files. Memory is
  * one slice plus one entry per priced request in the window.
  */
 export class MonthSpendScanner {
@@ -208,7 +208,7 @@ let scanner: MonthSpendScanner | undefined;
 let cached: { at: number; spend: MonthSpend } | undefined;
 let inflight: Promise<MonthSpend> | undefined;
 
-/** Scan the live log and its one rotation (incrementally). Cached for a minute. */
+/** Scan the live log and its closed files (incrementally). Cached for a minute. */
 export async function readMonthSpend(now = Date.now()): Promise<MonthSpend> {
   if (cached && now - cached.at < CACHE_MS && now >= cached.at) {
     return cached.spend;
@@ -216,7 +216,10 @@ export async function readMonthSpend(now = Date.now()): Promise<MonthSpend> {
   if (inflight) {
     return inflight;
   }
-  scanner ??= new MonthSpendScanner(() => [rotatedEventsPath(), eventsJsonlPath()]);
+  scanner ??= new MonthSpendScanner(() => [
+    ...closedLogFiles(eventsJsonlPath(), Date.now() - MONTH_WINDOW_MS),
+    eventsJsonlPath(),
+  ]);
   inflight = scanner
     .scan(now)
     .then((spend) => {
